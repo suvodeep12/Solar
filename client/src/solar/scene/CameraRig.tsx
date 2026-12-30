@@ -155,6 +155,8 @@ export function CameraRig() {
    *  cancels it. */
   const viewFly = useRef<ViewFly | null>(null);
   const introTime = useRef(0);
+  /** False with reduced motion: the camera already starts at the overview. */
+  const hasOpening = useRef(intro !== 'done');
   /** Last frame's position of the followed planet or moon. */
   const prevBody = useRef({ v: new THREE.Vector3(), active: false });
   /** Fly from the current view to a pose around the sun. */
@@ -174,7 +176,8 @@ export function CameraRig() {
   // Declared before the selection effect: a key that skips the opening and
   // selects a planet at once must end on the planet.
   useEffect(() => {
-    if (intro === 'done' && introTime.current > 0 && introTime.current < INTRO_SECONDS) {
+    // Also when skipped while loading, before introTime starts to run.
+    if (intro === 'done' && hasOpening.current && introTime.current < INTRO_SECONDS) {
       flyToPose(OVERVIEW_POSITION, _zero);
     }
   }, [intro]);
