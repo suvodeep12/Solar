@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { useMemo } from 'react';
 import milkyWay from '../../../assets/textures/milky_way.jpg';
-import { getMaxAnisotropy } from '../../textures/anisotropy.ts';
 
 /**
  * ESO Gigagalaxy 360° panorama (ESO/S. Brunier, CC BY 4.0) mapped onto a huge
@@ -12,7 +11,6 @@ export function MilkyWay() {
   const texture = useMemo(() => {
     const t = new THREE.TextureLoader().load(milkyWay);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = getMaxAnisotropy();
     return t;
   }, []);
 

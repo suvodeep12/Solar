@@ -16,7 +16,7 @@ export function TextureToggle() {
   );
 
   return (
-    <div role="group" aria-label="Texture style" className="hud-panel flex gap-2 !p-2">
+    <div role="group" aria-label="Texture style" className="flex gap-1">
       {option('procedural', 'Procedural')}
       {option('nasa', 'NASA')}
     </div>

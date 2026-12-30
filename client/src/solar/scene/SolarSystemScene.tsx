@@ -1,4 +1,4 @@
-import { AdaptiveDpr, PerformanceMonitor } from '@react-three/drei';
+import { PerformanceMonitor } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
 import { useEffect } from 'react';
@@ -65,7 +65,7 @@ function DebugExpose() {
   return null;
 }
 
-export function SolarSystemScene() {
+export function SolarSystemScene({ slow, onSlow }: { slow: boolean; onSlow: () => void }) {
   usePauseWhenHidden();
   useFrame((_, dt) => {
     useTimeStore.getState().tick(dt);
@@ -102,10 +102,8 @@ export function SolarSystemScene() {
       <Meteors />
       <LensFlare />
 
-      <PerformanceMonitor>
-        <AdaptiveDpr pixelated />
-      </PerformanceMonitor>
-      <EffectComposer>
+      <PerformanceMonitor bounds={() => [50, 60]} onDecline={onSlow} />
+      <EffectComposer multisampling={slow ? 0 : 2}>
         <Bloom mipmapBlur intensity={1.4} luminanceThreshold={0.85} luminanceSmoothing={0.2} />
         <Saturation amount={1.15} />
         <Noise premultiply opacity={0.055} />

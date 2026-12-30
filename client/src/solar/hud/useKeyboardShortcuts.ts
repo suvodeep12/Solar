@@ -21,7 +21,9 @@ export function useKeyboardShortcuts() {
         return;
       }
       const key = e.key.toLowerCase();
-      if (key === ' ' && target?.tagName === 'SUMMARY') return;
+      // Menus keep their native keys: Space opens, Esc closes without deselecting.
+      if (key === ' ' && target?.closest?.('[popovertarget]')) return;
+      if (key === 'escape' && document.querySelector('[popover]:popover-open')) return;
       if (!HANDLED.has(key)) return;
       e.preventDefault();
       const active = document.activeElement as HTMLElement | null;

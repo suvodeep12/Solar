@@ -223,7 +223,7 @@ function Moon({
               e.stopPropagation();
               useUiStore.getState().select(id);
             }}
-            className="pointer-events-auto cursor-pointer select-none text-[10px] font-mono uppercase tracking-[0.15em] text-white/60 transition-colors hover:text-white [text-shadow:0_0_6px_rgba(0,0,0,0.9)]"
+            className="pointer-events-auto cursor-pointer select-none text-xs text-white/60 transition-colors hover:text-white [text-shadow:0_0_6px_rgba(0,0,0,0.9)]"
           >
             {moon.name}
           </div>
@@ -392,7 +392,7 @@ export const Planet = memo(function Planet({ spec }: { spec: BodySpec }) {
             e.stopPropagation();
             useUiStore.getState().select(spec.id);
           }}
-          className="pointer-events-auto cursor-pointer select-none text-[10px] font-mono uppercase tracking-[0.15em] text-white/80 transition-colors hover:text-white [text-shadow:0_0_6px_rgba(0,0,0,0.9)]"
+          className="pointer-events-auto cursor-pointer select-none text-xs text-white/80 transition-colors hover:text-white [text-shadow:0_0_6px_rgba(0,0,0,0.9)]"
         >
           {spec.name}
         </div>

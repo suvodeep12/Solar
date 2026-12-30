@@ -48,33 +48,16 @@ export function WelcomeOverlay() {
 
   return (
     <div
-      className={`pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] transition-opacity duration-500 ${
+      className={`pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/75 transition-opacity duration-500 ${
         state === 'fading' ? 'opacity-0' : 'opacity-100'
       }`}
     >
-      <div className="mx-4 max-w-md rounded-xl border border-white/10 bg-black/70 p-6 text-center shadow-2xl backdrop-blur-md">
-        <h1 className="font-mono text-2xl tracking-[0.35em] text-white">SOLAR SYSTEM</h1>
-        <p className="mt-2 font-mono text-[11px] tracking-widest text-white/50">
-          REAL JPL ORBITS · 365 SIM DAYS PER SECOND MAX
+      <div className="mx-6 max-w-sm text-center text-balance">
+        <h1 className="text-3xl font-semibold text-white">Solar System</h1>
+        <p className="mt-3 text-base leading-relaxed text-slate-200">
+          Real JPL orbits. Drag to look around, zoom in, and select a planet to visit it.
         </p>
-        <div className="mt-4 space-y-1 border-t border-white/10 pt-4 font-mono text-[11px] tracking-[0.15em] text-white/60">
-          <div>
-            <span className="text-sky-300/80">LMB</span> orbit ·{' '}
-            <span className="text-sky-300/80">RMB</span> pan ·{' '}
-            <span className="text-sky-300/80">WHEEL</span> zoom ·{' '}
-            <span className="text-sky-300/80">DBL-CLICK</span> focus
-          </div>
-          <div className="pt-1">
-            <span className="text-sky-300/80">SPACE</span> play/pause ·{' '}
-            <span className="text-sky-300/80">1–5</span> speed ·{' '}
-            <span className="text-sky-300/80">[ ]</span> body ·{' '}
-            <span className="text-sky-300/80">T</span> textures ·{' '}
-            <span className="text-sky-300/80">ESC</span> overview
-          </div>
-        </div>
-        <p className="mt-4 font-mono text-[10px] tracking-[0.2em] text-white/30">
-          CLICK ANYWHERE OR PRESS ANY KEY
-        </p>
+        <p className="mt-6 text-sm text-slate-400">Click anywhere or press any key</p>
       </div>
     </div>
   );

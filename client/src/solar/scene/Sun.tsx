@@ -108,7 +108,7 @@ export function Sun() {
             e.stopPropagation();
             useUiStore.getState().select('sun');
           }}
-          className="pointer-events-auto cursor-pointer select-none text-[10px] font-mono uppercase tracking-[0.15em] text-white/90 transition-colors hover:text-white [text-shadow:0_0_8px_rgba(255,157,46,0.9)]"
+          className="pointer-events-auto cursor-pointer select-none text-xs text-white/90 transition-colors hover:text-white [text-shadow:0_0_8px_rgba(255,157,46,0.9)]"
         >
           Sun
         </div>

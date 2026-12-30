@@ -42,6 +42,7 @@ export function ParticleBelt({
   rotateSpeed = 0,
   seed = 1,
 }: ParticleBeltProps) {
+  const solid = opacity === 1;
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
@@ -96,13 +97,15 @@ export function ParticleBelt({
     <group ref={groupRef}>
       <instancedMesh ref={meshRef} args={[undefined, undefined, count]} frustumCulled={false}>
         <icosahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial
+        {/* Solid rocks write depth so hidden pixels are skipped; the key
+            recompiles the shader when the belt switches to see-through. */}
+        <meshLambertMaterial
+          key={solid ? 'solid' : 'faded'}
           color="#ffffff"
-          roughness={1}
           flatShading
-          transparent
+          transparent={!solid}
           opacity={opacity}
-          depthWrite={false}
+          depthWrite={solid}
         />
       </instancedMesh>
     </group>

@@ -114,12 +114,8 @@ describe('useKeyboardShortcuts', () => {
     button.remove();
   });
 
-  it('leaves Space on a disclosure to the browser without toggling playback', () => {
-    const { getByText } = render(
-      <details>
-        <summary>Explore</summary>Presets
-      </details>,
-    );
+  it('leaves Space on a menu button to the browser without toggling playback', () => {
+    const { getByText } = render(<button popoverTarget="menu">Explore</button>);
     const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
     getByText('Explore').dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);

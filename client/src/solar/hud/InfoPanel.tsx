@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { bodyById, moonById } from '../bodies/jpl.ts';
 import type { BodySpec, StarSpec } from '../bodies/jpl.ts';
 import { useUiStore } from '../simulation/uiStore.ts';
@@ -10,61 +11,81 @@ function isStar(spec: Spec): spec is StarSpec {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-white/10 py-2 last:border-0">
-      <span className="font-mono text-xs text-slate-300">{label}</span>
-      <span className="min-w-0 text-right font-mono text-sm text-white">{value}</span>
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
+  );
+}
+
+function Panel({
+  name,
+  kind,
+  fact,
+  children,
+}: {
+  name: string;
+  kind: string;
+  fact?: string;
+  children: ReactNode;
+}) {
+  const select = useUiStore((s) => s.select);
+  return (
+    <section aria-label={name} className="hud-surface hud-info">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-white">{name}</h2>
+          <p className="hud-muted">{kind}</p>
+        </div>
+        <button
+          className="hud-button hud-icon -mt-1.5 -mr-2"
+          onClick={() => select(null)}
+          aria-label="Close"
+          title="Close (Esc)"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="m3.5 3.5 9 9m0-9-9 9" />
+          </svg>
+        </button>
+      </div>
+      {fact && <p className="mt-3 leading-relaxed text-slate-200">{fact}</p>}
+      <dl className="hud-list mt-3">{children}</dl>
+    </section>
   );
 }
 
 export function InfoPanel() {
   const selectedId = useUiStore((s) => s.selectedId);
-  const select = useUiStore((s) => s.select);
   const spec = selectedId ? bodyById(selectedId) : undefined;
   const moonRef = spec || !selectedId ? undefined : moonById(selectedId);
-
-  if (!spec && !moonRef) return null;
 
   if (moonRef) {
     const { parent, moon } = moonRef;
     return (
-      <div className="hud-panel">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <div>
-            <div className="hud-label !text-sky-200">Moon of {parent.name}</div>
-            <h2 className="mt-1 text-2xl font-semibold text-white">{moon.name}</h2>
-          </div>
-          <button className="hud-button shrink-0" onClick={() => select(null)} aria-label="Close">
-            Close
-          </button>
-        </div>
+      <Panel name={moon.name} kind={`Moon of ${parent.name}`}>
         <Row label="Radius" value={`${moon.radiusKm.toLocaleString()} km`} />
         <Row
           label="Distance"
           value={`${moon.distancePlanetRadii.toFixed(1)} R\u00a0\u00b7\u00a0${(moon.distancePlanetRadii * parent.radiusKm).toLocaleString()} km`}
         />
         <Row label="Orbit" value={`${moon.periodDays.toLocaleString()} days`} />
-        <p className="mt-4 text-sm leading-relaxed text-slate-300">
-          Orbits {parent.name} once every {moon.periodDays.toLocaleString()} days.
-        </p>
-      </div>
+      </Panel>
     );
   }
 
   if (!spec) return null;
-  const subtitle = isStar(spec) ? 'Star' : spec.kind === 'dwarf' ? 'Dwarf planet' : 'Planet';
+  const kind = isStar(spec) ? 'Star' : spec.kind === 'dwarf' ? 'Dwarf planet' : 'Planet';
 
   return (
-    <div className="hud-panel">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div>
-          <div className="hud-label !text-sky-200">{subtitle}</div>
-          <h2 className="mt-1 text-2xl font-semibold text-white">{spec.name}</h2>
-        </div>
-        <button className="hud-button shrink-0" onClick={() => select(null)} aria-label="Close">
-          Close
-        </button>
-      </div>
+    <Panel name={spec.name} kind={kind} fact={spec.fact}>
       <Row label="Radius" value={`${spec.radiusKm.toLocaleString()} km`} />
       {isStar(spec) ? (
         <>
@@ -86,7 +107,6 @@ export function InfoPanel() {
           <Row label="Moons" value={String(spec.moonsCount)} />
         </>
       )}
-      <p className="mt-4 text-sm leading-relaxed text-slate-300">{spec.fact}</p>
-    </div>
+    </Panel>
   );
 }
