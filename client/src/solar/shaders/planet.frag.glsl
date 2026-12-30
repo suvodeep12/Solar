@@ -6,6 +6,8 @@ uniform float uSaturation;
 uniform float uRelief;
 /** How strongly deep gas darkens the disc toward its edge. */
 uniform float uLimb;
+/** How much color drains out near the day/night line. */
+uniform float uDuskGray;
 uniform sampler2D uRingMap;
 /** Ring inner and outer edge in planet radii, and opacity. Outer 0 = no rings. */
 uniform vec3 uRing;
@@ -14,6 +16,9 @@ varying vec3 vNormalW;
 varying vec3 vWorld;
 varying vec3 vToSun;
 varying vec3 vPole;
+
+/** Light the sky still scatters into the rings' shadow. */
+const float RING_SHADE = 0.14;
 
 float gray(vec3 color) {
   return dot(color, vec3(0.3, 0.59, 0.11));
@@ -38,16 +43,16 @@ vec3 reliefNormal(vec3 n, vec3 pole) {
   return normalize(n - uRelief * (dEast * east + dNorth * north));
 }
 
-/** Sunlight left after crossing the rings on its way to surface point n. */
-float throughRings(vec3 n, vec3 sun, vec3 pole) {
+/** How much ring stands between surface point n and the Sun, 0 to 1. */
+float ringCover(vec3 n, vec3 sun, vec3 pole) {
   float sunHeight = dot(sun, pole);
   float steps = -dot(n, pole) / (abs(sunHeight) < 1e-4 ? 1e-4 : sunHeight);
-  if (steps <= 0.0) return 1.0; // this hemisphere faces the Sun's side of the rings
   float u = (length(n + sun * steps) - uRing.x) / (uRing.y - uRing.x);
-  if (u <= 0.0 || u >= 1.0) return 1.0;
-  float cover = texture2D(uRingMap, vec2(u, 0.5)).a * uRing.z;
-  // Slanted light crosses more ring, so it dims more.
-  return pow(1.0 - min(cover, 0.985), 1.0 / max(abs(sunHeight), 0.2));
+  // The air blurs the shadow, so never read detail finer than 1% of the ring's width.
+  float blur = max(fwidth(u), 0.01);
+  float cover = textureLod(uRingMap, vec2(u, 0.5), log2(blur * float(textureSize(uRingMap, 0).x))).a;
+  cover *= clamp(min(u, 1.0 - u) / (2.0 * blur), 0.0, 1.0);
+  return steps > 0.0 ? cover * uRing.z : 0.0; // else n faces the Sun's side of the rings
 }
 
 void main() {
@@ -63,15 +68,20 @@ void main() {
     ? max(dot(reliefNormal(n, pole), sun), 0.0) * smoothstep(-0.02, 0.1, mu)
     : smoothstep(-0.06, 0.12, mu) * max(mu + 0.03, 0.0);
   light *= mix(1.0, pow(max(dot(n, view), 0.0), 0.55), uLimb);
+  light *= pastMoons(n, sun);
 
   float night = 0.004;
+  float dim = 0.0;
   if (uRing.y > 0.0) {
-    light *= throughRings(n, sun, pole);
+    float cover = ringCover(n, sun, pole);
+    light *= mix(1.0, RING_SHADE, cover);
+    dim = cover;
     // Ringshine: the lit face of the rings glows on the night side that sees it.
     float facing = dot(n, pole) * sign(dot(sun, pole));
     night += 0.05 * uRing.z * uRing.z * smoothstep(-0.05, 0.5, facing) * (1.0 - facing * 0.6);
   }
-  // Dim light washes color out; without this a yellow planet's night turns olive.
-  vec3 faint = gray(ground) * vec3(0.92, 0.95, 1.1);
-  gl_FragColor = vec4(ground * light + mix(ground, faint, 0.75) * night, 1.0);
+  dim = max(dim, uDuskGray * (1.0 - smoothstep(0.0, 0.3, light)));
+  // Dim light washes color out; without this a yellow planet's shadows turn olive.
+  vec3 faint = mix(ground, gray(ground) * vec3(0.92, 0.95, 1.1), 0.75);
+  gl_FragColor = vec4(mix(ground, faint, dim) * light + faint * night, 1.0);
 }

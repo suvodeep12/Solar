@@ -23,6 +23,7 @@ void main() {
   // Sunlight reddens as it crosses more air near the day/night line.
   float day = smoothstep(-0.04, 0.12, mu) * max(mu + 0.04, 0.0);
   vec3 light = mix(vec3(1.0, 0.82, 0.68), vec3(1.0, 0.97, 0.92), smoothstep(0.0, 0.18, mu));
+  light *= pastMoons(n, sun);
 
   float water = smoothstep(0.0, 0.05, ground.b - ground.r * 1.15);
   // Deep water is far darker than the photo's flat blue; it leaves room for the glint.

@@ -31,5 +31,8 @@ void main() {
   float soft = max(fwidth(miss), 0.012);
   float shadow = along < 0.0 ? smoothstep(1.0 - soft, 1.0 + soft, miss) : 1.0;
 
-  gl_FragColor = vec4(ice.rgb * uTint * light * mix(0.012, 1.0, shadow), cover);
+  // Dim ice loses its tan, or the unlit face turns olive.
+  vec3 color = ice.rgb * uTint;
+  color = mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, min(light, 1.0));
+  gl_FragColor = vec4(color * light * mix(0.012, 1.0, shadow), cover);
 }

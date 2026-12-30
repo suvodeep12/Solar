@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { useMemo } from 'react';
+import moonShadows from '../shaders/moonShadows.glsl?raw';
 import planetFrag from '../shaders/planet.frag.glsl?raw';
 import planetVert from '../shaders/planet.vert.glsl?raw';
 import ringFrag from '../shaders/ring.frag.glsl?raw';
 import ringVert from '../shaders/ring.vert.glsl?raw';
+import { noMoons } from './noMoons.ts';
 
 interface Surface {
   /** Brightness multiplier for the photo */
@@ -14,6 +16,8 @@ interface Surface {
   saturation?: number;
   /** 0..1 darkening toward the edge of the disc */
   limb?: number;
+  /** 0..1 color lost near the day/night line; Saturn's yellow turns olive there without it */
+  duskGray?: number;
 }
 
 const DEFAULT_SURFACE: Surface = { gain: 1.2, relief: 0.004 };
@@ -23,7 +27,7 @@ const SURFACES: Record<string, Surface> = {
   venus: { gain: 1.1, limb: 0.5 },
   mars: { gain: 1.4, relief: 0.004, saturation: 0.75 },
   jupiter: { gain: 1.15, limb: 0.6 },
-  saturn: { gain: 1.25, limb: 0.6 },
+  saturn: { gain: 1.25, limb: 0.6, duskGray: 1 },
   uranus: { gain: 1.15, limb: 0.7 },
   // Voyager's famous deep blue was contrast-stretched; Neptune is really paler.
   neptune: { gain: 1.7, limb: 0.7, saturation: 0.6 },
@@ -40,7 +44,7 @@ export interface Ring {
 const ringVector = (ring: Ring | null) =>
   ring ? new THREE.Vector3(ring.inner, ring.outer, ring.opacity) : new THREE.Vector3();
 
-/** Sunlit surface of every planet but Earth, with the shadow its rings cast on it. */
+/** Sunlit surface of every planet but Earth, with the shadows its rings and moons cast on it. */
 export function SurfaceMaterial({
   id,
   map,
@@ -58,6 +62,8 @@ export function SurfaceMaterial({
       uSaturation: { value: surface.saturation ?? 1 },
       uRelief: { value: surface.relief ?? 0 },
       uLimb: { value: surface.limb ?? 0 },
+      uDuskGray: { value: surface.duskGray ?? 0 },
+      uMoons: { value: noMoons() },
       uRingMap: { value: ring?.map ?? null },
       uRing: { value: ringVector(ring) },
     };
@@ -69,7 +75,7 @@ export function SurfaceMaterial({
       key={`${map.uuid}${ring?.map.uuid ?? ''}`}
       uniforms={uniforms}
       vertexShader={planetVert}
-      fragmentShader={planetFrag}
+      fragmentShader={`${moonShadows}\n${planetFrag}`}
     />
   );
 }

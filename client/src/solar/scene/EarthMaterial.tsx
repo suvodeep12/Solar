@@ -3,8 +3,10 @@ import * as THREE from 'three';
 import { useMemo, useRef } from 'react';
 import { bodyById } from '../bodies/jpl.ts';
 import earthFrag from '../shaders/earth.frag.glsl?raw';
+import moonShadows from '../shaders/moonShadows.glsl?raw';
 import planetVert from '../shaders/planet.vert.glsl?raw';
 import { useTimeStore } from '../simulation/timeStore.ts';
+import { noMoons } from './noMoons.ts';
 
 /** Clouds drift 3% faster than the ground. */
 const CLOUD_DRIFT = 0.03;
@@ -29,6 +31,7 @@ export function EarthMaterial({ day, night, clouds }: EarthMaterialProps) {
       uClouds: { value: clouds },
       uNightOn: { value: night ? 1 : 0 },
       uCloudShift: { value: 0 },
+      uMoons: { value: noMoons() },
     }),
     [day, night, clouds],
   );
@@ -50,7 +53,7 @@ export function EarthMaterial({ day, night, clouds }: EarthMaterialProps) {
       ref={ref}
       uniforms={uniforms}
       vertexShader={planetVert}
-      fragmentShader={earthFrag}
+      fragmentShader={`${moonShadows}\n${earthFrag}`}
     />
   );
 }

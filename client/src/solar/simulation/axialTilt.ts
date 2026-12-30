@@ -32,14 +32,18 @@ export function tiltedPosition(local: Vec3, axialTiltDeg: number): Vec3 {
   };
 }
 
+/** Unit vector from a body to the Sun, in the tilted frame its moons orbit in. */
+export function localSunDirection(spec: BodySpec, tDays: number): Vec3 {
+  const pos = bodyPositionAt(spec, tDays);
+  const len = Math.hypot(pos.x, pos.y, pos.z);
+  // Minus the tilt: tiltedPosition goes from the tilted frame out to the scene.
+  return tiltedPosition({ x: -pos.x / len, y: -pos.y / len, z: -pos.z / len }, -spec.axialTiltDeg);
+}
+
 /**
  * Latitude of the point directly under the sun, degrees, + = toward the
  * tilted +Y pole. −23.4 at the December solstice, +23.4 in June for Earth.
  */
 export function subSolarLatitude(spec: BodySpec, tDays: number): number {
-  const pos = bodyPositionAt(spec, tDays);
-  const len = Math.hypot(pos.x, pos.y, pos.z);
-  const axis = tiltAxis(spec.axialTiltDeg);
-  const dot = (axis.x * -pos.x + axis.y * -pos.y + axis.z * -pos.z) / len;
-  return Math.asin(Math.max(-1, Math.min(1, dot))) / DEG;
+  return Math.asin(Math.max(-1, Math.min(1, localSunDirection(spec, tDays).y))) / DEG;
 }

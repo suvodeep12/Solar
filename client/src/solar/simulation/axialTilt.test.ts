@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EARTH } from './orbitMath.fixtures.ts';
-import { subSolarLatitude, tiltAngleRad, tiltedPosition, tiltAxis } from './axialTilt.ts';
+import {
+  localSunDirection,
+  subSolarLatitude,
+  tiltAngleRad,
+  tiltedPosition,
+  tiltAxis,
+} from './axialTilt.ts';
 
 describe('tiltAngleRad', () => {
   it('is negative of the tilt in radians (scene rotation-z)', () => {
@@ -48,6 +54,15 @@ describe('tiltedPosition', () => {
       const p = tiltedPosition({ x: 3.62, y: 0.5, z: -1.1 }, tilt);
       expect(Math.hypot(p.x, p.y, p.z)).toBeCloseTo(Math.hypot(3.62, 0.5, 1.1), 9);
     }
+  });
+});
+
+describe('localSunDirection', () => {
+  it('points at the Sun once tilted back into the scene', () => {
+    const local = localSunDirection(EARTH, 0); // Earth starts on +X, so the Sun is toward -X
+    const scene = tiltedPosition(local, EARTH.axialTiltDeg);
+    expect(scene.x).toBeCloseTo(-1, 9);
+    expect(scene.y).toBeCloseTo(0, 9);
   });
 });
 

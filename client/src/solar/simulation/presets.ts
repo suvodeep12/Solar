@@ -43,7 +43,7 @@ export const MOMENTS: Moment[] = [
     label: 'Io transit',
     // Io crosses the sun line ~every 1.77d; the window covers several transits
     // so the preset always resolves regardless of catalog tweaks. Paused at the
-    // exact alignment: the shadow's on-disk window is only ~0.04 sim-days.
+    // exact alignment: the shadow's on-disk window is only ~0.1 sim-days.
     days: findAlignmentDay('jupiter', 'Io', -30, 30, 0.25, 'transit') ?? 0,
     speed: 0.05,
     paused: true,
@@ -52,8 +52,7 @@ export const MOMENTS: Moment[] = [
   {
     id: 'lunar-eclipse',
     label: 'Lunar eclipse',
-    // Paused at deepest umbra: the darkened window is ~2.5 sim-days (~2.5s at
-    // 1d/s); play reveals it over ~a minute at 0.05d/s.
+    // Paused at deepest shadow: the Moon is dimmed for ~0.2 sim-days, ~4s at 0.05d/s.
     days: findAlignmentDay('earth', 'Moon', -365, 365, 0.25, 'eclipse') ?? 0,
     speed: 0.05,
     paused: true,

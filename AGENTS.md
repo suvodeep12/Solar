@@ -81,6 +81,9 @@ Run inside `client/` or `server/` — there is no root package.json, no workspac
 - **Do not bring back flare arches (user, 2026-12-30).** 3D loops above the edge were built and rejected: too tall, then rehearsed, then too sudden. New Sun motion belongs on the surface and needs a visible build-up
 - Sun shader traps: `active` is a reserved word in GLSL. `threads()` in `noise.glsl` fades detail finer than a pixel to its measured average (0.53); a guessed value turned the home-view Sun into a dim ember. Combine spots with `max` or by applying each in turn, never by picking the nearest: that draws a seam between two spots
 - GPU for the Sun (Iris Xe, 1366×768, dpr 1), old and new alternating in one session: close-up 8.5 → 9.5 ms, home view 8.8 → 8.9 ms
+- Shadow pass (2026-12-30): `localSunDirection` (`axialTilt.ts`) is the only way to get the Sun in a planet's tilted frame. The old code tilted it the wrong way, mirroring the Sun's latitude (Saturn +29° instead of -24°), and the tests had copied the same mistake. **This replaces the Phase B item 1 shadow and eclipse math above**: moon shadows are now part of the planet's own light (`moonShadows.glsl`, up to 4 moons, no `_spot` meshes), and any moon behind its planet goes dark, Jupiter's included. A lunar eclipse lasts ~0.2 days, not 2.5
+- Ring shadows are blurred to 1% of the ring's width and keep 14% light (`RING_SHADE`); physically exact darkness looked like olive-black slabs. Color drains as light falls inside them, and on Saturn also at the day/night line (`duskGray`). Do not turn `duskGray` on for Venus or Uranus: it draws a gray stripe there
+- Draw order near a planet: air 2, rings 3. Rings drawn first let the air's glow show through them
 
 ## Architecture
 

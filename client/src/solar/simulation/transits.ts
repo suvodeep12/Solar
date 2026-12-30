@@ -1,14 +1,26 @@
 import { moonById, moonId } from '../bodies/jpl.ts';
 import { sceneBody, sceneMoonSpec } from '../bodies/display.ts';
-import { bodyPositionAt, moonPositionAt } from './orbitMath.ts';
-import { tiltedPosition } from './axialTilt.ts';
+import { moonPositionAt, type Vec3 } from './orbitMath.ts';
+import { localSunDirection } from './axialTilt.ts';
 
 export type Alignment = 'transit' | 'eclipse';
 
+/** How much of a moon is inside its planet's shadow, 0 to 1. Planet-centered; `sun` is a unit vector. */
+export function eclipsedFraction(
+  moon: Vec3,
+  sun: Vec3,
+  planetRadius: number,
+  moonRadius: number,
+): number {
+  const along = moon.x * sun.x + moon.y * sun.y + moon.z * sun.z;
+  if (along >= 0) return 0; // on the sunny side
+  const miss = Math.hypot(moon.x - sun.x * along, moon.y - sun.y * along, moon.z - sun.z * along);
+  return Math.min(1, Math.max(0, (planetRadius + moonRadius - miss) / (2 * moonRadius)));
+}
+
 /**
  * Find the day in [t0, t1] when a moon is best aligned with the sun as seen
- * from its parent planet — the same geometry as the live transit-spot /
- * lunar-eclipse gates in `Planet.tsx` `Moon`:
+ * from its parent planet:
  *   - 'transit': moon between planet and sun (dot(moonDir, sunDir) → +1)
  *     e.g. Io's shadow crossing Jupiter's disk.
  *   - 'eclipse': moon in the planet's umbra (dot → −1), e.g. a total lunar
@@ -33,12 +45,7 @@ export function findAlignmentDay(
   // Score: +1 moon dead-on the sun line (transit), −1 dead-on the anti-sun
   // line (eclipse). The sign flips so both extremes are the same maximum.
   const score = (t: number): number => {
-    const sunP = bodyPositionAt(parent, t);
-    const sunLen = Math.hypot(sunP.x, sunP.y, sunP.z);
-    const sunDir = tiltedPosition(
-      { x: -sunP.x / sunLen, y: -sunP.y / sunLen, z: -sunP.z / sunLen },
-      parent.axialTiltDeg,
-    );
+    const sunDir = localSunDirection(parent, t);
     const moonP = moonPositionAt(ref.moon, moonScene.sceneDistance, t);
     const moonLen = Math.hypot(moonP.x, moonP.y, moonP.z);
     const dot = (moonP.x * sunDir.x + moonP.y * sunDir.y + moonP.z * sunDir.z) / moonLen;
