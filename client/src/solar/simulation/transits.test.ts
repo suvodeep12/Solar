@@ -25,12 +25,12 @@ function alignmentAt(parentId: string, moonName: string, t: number): number {
 }
 
 describe('findAlignmentDay', () => {
-  it('finds an Io transit on the sun line (max possible for the 3.1° tilt)', () => {
+  it('finds an Io transit on the sun line (max possible for the 4.4° combined tilt)', () => {
     const day = findTransitDay('jupiter', 'Io', -30, 30, 0.25);
     expect(day).not.toBeNull();
-    // Jupiter's axial tilt caps the in-plane alignment at cos(3.1°) ≈ 0.9985;
-    // the found day must be the argmax (well above the transit gate ~0.998).
-    expect(alignmentAt('jupiter', 'Io', day!)).toBeGreaterThan(0.998);
+    // Axial tilt (3.1°) plus orbit tilt (1.3°) cap the alignment at cos(4.4°) ≈ 0.9970;
+    // the found day must be the argmax (well above the live transit gate).
+    expect(alignmentAt('jupiter', 'Io', day!)).toBeGreaterThan(0.997);
   });
 
   it('finds a total lunar eclipse (moon opposite the sun)', () => {
@@ -72,7 +72,7 @@ describe('MOMENTS', () => {
 
   it('every solver-based preset is a real alignment', () => {
     const io = MOMENTS.find((m) => m.id === 'io-transit')!;
-    expect(alignmentAt('jupiter', 'Io', io.days)).toBeGreaterThan(0.998);
+    expect(alignmentAt('jupiter', 'Io', io.days)).toBeGreaterThan(0.997);
     const eclipse = MOMENTS.find((m) => m.id === 'lunar-eclipse')!;
     expect(alignmentAt('earth', 'Moon', eclipse.days)).toBeLessThan(-0.99);
   });

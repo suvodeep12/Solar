@@ -7,7 +7,7 @@ export function ScatteredDisc() {
       count={1_500}
       innerAu={35}
       outerAu={95}
-      ySpread={5}
+      maxInclinationDeg={40}
       palette={['#9a8c8c', '#b0a0a4', '#877a7e', '#c0a8ac', '#7e7076']}
       sizeMin={0.05}
       sizeMax={0.22}

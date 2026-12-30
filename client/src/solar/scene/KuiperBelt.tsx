@@ -7,7 +7,7 @@ export function KuiperBelt() {
       count={6_000}
       innerAu={30}
       outerAu={55}
-      ySpread={2.2}
+      maxInclinationDeg={30}
       palette={['#8fa3b8', '#a7b8c9', '#7e93ab', '#9db0c2', '#74899f', '#b0bfcd', '#8ba0b5']}
       sizeMin={0.05}
       sizeMax={0.28}

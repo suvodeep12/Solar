@@ -14,6 +14,8 @@ export const HALLEY: BodySpec = {
   periodDays: 27_505,
   eccentricity: 0.9671429,
   inclinationDeg: 162.26,
+  ascendingNodeDeg: 58.42,
+  perihelionArgDeg: 111.33,
   axialTiltDeg: 0,
   rotationPeriodHours: 52.5,
   epochDays: 5_074.39,

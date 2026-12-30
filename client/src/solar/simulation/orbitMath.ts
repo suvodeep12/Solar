@@ -55,20 +55,32 @@ export function orbitalPlanePosition(
 
 /**
  * Position of a body in ecliptic coordinates (AU): rotate the orbital plane
- * by the inclination about the x axis (ascending node at x). y is ecliptic north.
+ * by the inclination about its ascending node, a direction in the x/z plane
+ * measured from x toward -z, so prograde orbits run counterclockwise seen from
+ * the north (+y). Without a perihelion argument
+ * the perihelion stays near x; only the tilt direction is real.
  */
 export function eclipticPosition(
   semiMajorAu: number,
   eccentricity: number,
   inclinationDeg: number,
+  ascendingNodeDeg: number,
   meanAnomaly: number,
+  perihelionArgDeg = -ascendingNodeDeg,
 ): Vec3 {
   const p = orbitalPlanePosition(semiMajorAu, eccentricity, meanAnomaly);
   const incl = inclinationDeg * DEG;
+  const cosNode = Math.cos(ascendingNodeDeg * DEG);
+  const sinNode = Math.sin(ascendingNodeDeg * DEG);
+  const cosArg = Math.cos(perihelionArgDeg * DEG);
+  const sinArg = Math.sin(perihelionArgDeg * DEG);
+  const along = p.x * cosArg - p.z * sinArg;
+  const across = p.z * cosArg + p.x * sinArg;
+  const flat = across * Math.cos(incl);
   return {
-    x: p.x,
-    y: p.z * Math.sin(incl),
-    z: p.z * Math.cos(incl),
+    x: along * cosNode - flat * sinNode,
+    y: across * Math.sin(incl),
+    z: -(along * sinNode + flat * cosNode),
   };
 }
 
@@ -77,7 +89,9 @@ export function bodyPositionAt(spec: BodySpec, tDays: number): Vec3 {
     spec.distanceAu,
     spec.eccentricity,
     spec.inclinationDeg,
+    spec.ascendingNodeDeg,
     meanAnomalyAt(spec.periodDays, tDays + (spec.epochDays ?? 0)),
+    spec.perihelionArgDeg,
   );
 }
 
@@ -88,7 +102,7 @@ export function moonPositionAt(moon: MoonSpec, orbitRadiusScene: number, tDays: 
     0,
     meanAnomalyAt(moon.periodDays, direction * tDays),
   );
-  return { x: p.x, y: 0, z: p.z };
+  return { x: p.x, y: 0, z: -p.z }; // -z: counterclockwise seen from the pole
 }
 
 /** Sample N points of an orbit (AU) for a line geometry. */
@@ -96,12 +110,21 @@ export function orbitPoints(
   semiMajorAu: number,
   eccentricity: number,
   inclinationDeg: number,
+  ascendingNodeDeg: number,
   count = 256,
+  perihelionArgDeg?: number,
 ): Float32Array {
   const points = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     const meanAnomaly = (i / count) * TAU;
-    const p = eclipticPosition(semiMajorAu, eccentricity, inclinationDeg, meanAnomaly);
+    const p = eclipticPosition(
+      semiMajorAu,
+      eccentricity,
+      inclinationDeg,
+      ascendingNodeDeg,
+      meanAnomaly,
+      perihelionArgDeg,
+    );
     points[i * 3] = p.x * AU_UNIT;
     points[i * 3 + 1] = p.y * AU_UNIT;
     points[i * 3 + 2] = p.z * AU_UNIT;

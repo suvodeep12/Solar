@@ -9,6 +9,7 @@ export const EARTH: BodySpec = {
   periodDays: 365.25,
   eccentricity: 0.0167,
   inclinationDeg: 0,
+  ascendingNodeDeg: 0,
   axialTiltDeg: 23.44,
   rotationPeriodHours: 23.93,
   gravity: '9.81 m/s²',

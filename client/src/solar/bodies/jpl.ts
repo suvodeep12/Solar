@@ -38,6 +38,10 @@ export interface BodySpec {
   eccentricity: number;
   /** Inclination vs ecliptic, degrees */
   inclinationDeg: number;
+  /** Longitude of the ascending node (which way the orbit tilts), J2000 degrees */
+  ascendingNodeDeg: number;
+  /** Angle from the ascending node to perihelion, degrees (omitted = perihelion near +x) */
+  perihelionArgDeg?: number;
   /** Axial tilt vs orbital plane, degrees */
   axialTiltDeg: number;
   /** Sidereal rotation period, hours (negative = retrograde) */
@@ -82,6 +86,7 @@ export const PLANETS: BodySpec[] = [
     periodDays: 87.97,
     eccentricity: 0.2056,
     inclinationDeg: 7.0,
+    ascendingNodeDeg: 48.33,
     axialTiltDeg: 0.034,
     rotationPeriodHours: 1_407.6,
     gravity: '3.7 m/s²',
@@ -98,6 +103,7 @@ export const PLANETS: BodySpec[] = [
     periodDays: 224.7,
     eccentricity: 0.0068,
     inclinationDeg: 3.39,
+    ascendingNodeDeg: 76.68,
     axialTiltDeg: 177.4,
     rotationPeriodHours: -5_832.5,
     gravity: '8.87 m/s²',
@@ -114,6 +120,7 @@ export const PLANETS: BodySpec[] = [
     periodDays: 365.25,
     eccentricity: 0.0167,
     inclinationDeg: 0.0,
+    ascendingNodeDeg: 0,
     axialTiltDeg: 23.44,
     rotationPeriodHours: 23.93,
     gravity: '9.81 m/s²',
@@ -137,6 +144,7 @@ export const PLANETS: BodySpec[] = [
     periodDays: 686.98,
     eccentricity: 0.0934,
     inclinationDeg: 1.85,
+    ascendingNodeDeg: 49.56,
     axialTiltDeg: 25.19,
     rotationPeriodHours: 24.62,
     gravity: '3.71 m/s²',
@@ -156,6 +164,7 @@ export const PLANETS: BodySpec[] = [
     periodDays: 4_332.59,
     eccentricity: 0.0489,
     inclinationDeg: 1.3,
+    ascendingNodeDeg: 100.47,
     axialTiltDeg: 3.13,
     rotationPeriodHours: 9.93,
     gravity: '24.79 m/s²',
@@ -177,6 +186,7 @@ export const PLANETS: BodySpec[] = [
     periodDays: 10_759.22,
     eccentricity: 0.0565,
     inclinationDeg: 2.49,
+    ascendingNodeDeg: 113.66,
     axialTiltDeg: 26.73,
     rotationPeriodHours: 10.66,
     gravity: '10.44 m/s²',
@@ -197,6 +207,7 @@ export const PLANETS: BodySpec[] = [
     periodDays: 30_688.5,
     eccentricity: 0.0457,
     inclinationDeg: 0.77,
+    ascendingNodeDeg: 74.02,
     axialTiltDeg: 97.77,
     rotationPeriodHours: -17.24,
     gravity: '8.87 m/s²',
@@ -214,6 +225,7 @@ export const PLANETS: BodySpec[] = [
     periodDays: 60_182,
     eccentricity: 0.0113,
     inclinationDeg: 1.77,
+    ascendingNodeDeg: 131.78,
     axialTiltDeg: 28.32,
     rotationPeriodHours: 16.11,
     gravity: '11.15 m/s²',
@@ -241,6 +253,7 @@ export const DWARF_PLANETS: BodySpec[] = [
     periodDays: 1_680,
     eccentricity: 0.0758,
     inclinationDeg: 10.59,
+    ascendingNodeDeg: 80.3,
     axialTiltDeg: 4,
     rotationPeriodHours: 9.07,
     gravity: '0.28 m/s²',
@@ -257,6 +270,7 @@ export const DWARF_PLANETS: BodySpec[] = [
     periodDays: 90_560,
     eccentricity: 0.2488,
     inclinationDeg: 17.16,
+    ascendingNodeDeg: 110.3,
     axialTiltDeg: 122.53,
     rotationPeriodHours: -153.29,
     gravity: '0.62 m/s²',
@@ -273,6 +287,7 @@ export const DWARF_PLANETS: BodySpec[] = [
     periodDays: 203_830,
     eccentricity: 0.4407,
     inclinationDeg: 44.04,
+    ascendingNodeDeg: 36.0,
     axialTiltDeg: 78,
     rotationPeriodHours: 25.9,
     gravity: '0.82 m/s²',

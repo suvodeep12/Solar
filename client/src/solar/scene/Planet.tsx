@@ -107,7 +107,8 @@ function Moon({
     const pos = moonPositionAt(moon, moon.sceneDistance, days);
     groupRef.current?.position.set(pos.x, pos.y, pos.z);
     if (meshRef.current) {
-      meshRef.current.rotation.y = (days * TAU) / moon.periodDays;
+      // Tidally locked: spin with the orbit, backwards for retrograde moons.
+      meshRef.current.rotation.y = ((moon.retrograde ? -1 : 1) * days * TAU) / moon.periodDays;
     }
 
     // Eclipse / transit geometry, all in the parent's tilt frame (this
@@ -136,7 +137,8 @@ function Moon({
       const umbraHalf = Math.max(0, sunAng - planetAng);
 
       // Transit: moon between planet and sun — its shadow spot on the day side.
-      const transiting = dot > Math.cos(sunAng + moonAng);
+      // The shadow also lands whenever the moon's offset is within the planet's disc.
+      const transiting = dot > Math.cos(Math.max(sunAng + moonAng, planetAng));
       // Lunar eclipse: moon inside the planet's umbra (anti-sun side).
       const eclipsed = dot < -Math.cos(umbraHalf);
 
@@ -276,11 +278,13 @@ export const Planet = memo(function Planet({ spec }: { spec: BodySpec }) {
     const group = groupRef.current;
     if (group) {
       group.position.set(pos.x * AU_UNIT, pos.y * AU_UNIT, pos.z * AU_UNIT);
+      // abs: retrograde bodies are already flipped by their > 90° axial tilt.
+      const spin = (days * 24 * TAU) / Math.abs(spec.rotationPeriodHours);
       if (meshRef.current) {
-        meshRef.current.rotation.y = (days * 24 * TAU) / spec.rotationPeriodHours;
+        meshRef.current.rotation.y = spin;
       }
       if (cloudsRef.current) {
-        cloudsRef.current.rotation.y = ((days * 24 * TAU) / spec.rotationPeriodHours) * 1.03;
+        cloudsRef.current.rotation.y = spin * 1.03;
       }
       const label = labelRef.current;
       if (label) {

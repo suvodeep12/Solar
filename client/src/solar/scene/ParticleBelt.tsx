@@ -8,8 +8,8 @@ export interface ParticleBeltProps {
   /** Belt radial extent, AU */
   innerAu: number;
   outerAu: number;
-  /** Vertical spread above/below the ecliptic, scene units */
-  ySpread: number;
+  /** Steepest orbit tilt in the belt, degrees; most rocks sit well below it */
+  maxInclinationDeg: number;
   /** Per-instance color palette (hex strings) */
   palette: string[];
   sizeMin: number;
@@ -34,7 +34,7 @@ export function ParticleBelt({
   count,
   innerAu,
   outerAu,
-  ySpread,
+  maxInclinationDeg,
   palette,
   sizeMin,
   sizeMax,
@@ -57,10 +57,16 @@ export function ParticleBelt({
     for (let i = 0; i < count; i++) {
       const radius = AU_UNIT * (innerAu + hash(i * 1.7 + seed) * (outerAu - innerAu));
       const angle = hash(i * 2.3 + seed * 7) * Math.PI * 2;
+      // Tilted orbits, not a slab: height grows with distance from the sun.
+      const tilt = maxInclinationDeg * Math.pow(hash(i * 3.1 + seed * 13), 1.5);
+      const latitude = Math.asin(
+        Math.sin((tilt * Math.PI) / 180) * Math.sin(hash(i * 8.3 + seed * 17) * Math.PI * 2),
+      );
+      const flatRadius = radius * Math.cos(latitude);
       position.set(
-        Math.cos(angle) * radius,
-        (hash(i * 3.1 + seed * 13) - 0.5) * ySpread,
-        Math.sin(angle) * radius,
+        Math.cos(angle) * flatRadius,
+        radius * Math.sin(latitude),
+        Math.sin(angle) * flatRadius,
       );
       quaternion.setFromEuler(
         new THREE.Euler(hash(i * 4.7) * Math.PI, hash(i * 5.3) * Math.PI, hash(i * 6.1) * Math.PI),
@@ -74,7 +80,7 @@ export function ParticleBelt({
       );
     }
     return { matrices, colors };
-  }, [count, innerAu, outerAu, ySpread, palette, sizeMin, sizeMax, seed]);
+  }, [count, innerAu, outerAu, maxInclinationDeg, palette, sizeMin, sizeMax, seed]);
 
   useLayoutEffect(() => {
     const mesh = meshRef.current;

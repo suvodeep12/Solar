@@ -7,7 +7,12 @@ import type { BodySpec } from '../bodies/jpl.ts';
 export const OrbitLine = memo(function OrbitLine({ spec }: { spec: BodySpec }) {
   const selectedId = useUiStore((s) => s.selectedId);
   const geometry = useMemo(() => {
-    const positions = orbitPoints(spec.distanceAu, spec.eccentricity, spec.inclinationDeg);
+    const positions = orbitPoints(
+      spec.distanceAu,
+      spec.eccentricity,
+      spec.inclinationDeg,
+      spec.ascendingNodeDeg,
+    );
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     return geo;

@@ -10,7 +10,7 @@ export function AsteroidBelt() {
       count={5_000}
       innerAu={2.2}
       outerAu={3.2}
-      ySpread={0.6}
+      maxInclinationDeg={12} // real tail reaches ~20°, but those rocks cross the Sun in the opening view
       palette={[
         '#8a7a66',
         '#9b8774',

@@ -3,14 +3,21 @@ import {
   bodyPositionAt,
   dateFromDays,
   eccentricAnomaly,
+  eclipticPosition,
   meanAnomalyAt,
   moonPositionAt,
   orbitalPlanePosition,
   orbitPoints,
+  type Vec3,
 } from './orbitMath.ts';
+import { HALLEY } from '../bodies/comets.ts';
+import { DWARF_PLANETS, PLANETS } from '../bodies/jpl.ts';
 import { EARTH, MOON } from './orbitMath.fixtures.ts';
 
 const TAU = Math.PI * 2;
+
+/** Positive when a → b runs counterclockwise seen from the north (+y). */
+const turn = (a: Vec3, b: Vec3) => a.z * b.x - a.x * b.z;
 
 describe('eccentricAnomaly', () => {
   it('returns the mean anomaly unchanged for circular orbits', () => {
@@ -72,6 +79,44 @@ describe('orbitalPlanePosition', () => {
   });
 });
 
+describe('eclipticPosition', () => {
+  it('crosses the ecliptic at the ascending node and peaks a quarter orbit later', () => {
+    const node = 60;
+    const atNode = eclipticPosition(1, 0, 30, node, (node * Math.PI) / 180);
+    expect(atNode.x).toBeCloseTo(Math.cos((node * Math.PI) / 180), 9);
+    expect(atNode.y).toBeCloseTo(0, 9);
+    expect(atNode.z).toBeCloseTo(-Math.sin((node * Math.PI) / 180), 9);
+
+    const top = eclipticPosition(1, 0, 30, node, ((node + 90) * Math.PI) / 180);
+    expect(top.y).toBeCloseTo(0.5, 9);
+    expect(Math.hypot(top.x, top.y, top.z)).toBeCloseTo(1, 9);
+  });
+});
+
+describe('Halley', () => {
+  it('passes perihelion ~17° north of the ecliptic and aphelion south of it', () => {
+    const peri = bodyPositionAt(HALLEY, -HALLEY.epochDays!);
+    const latitude = Math.asin(peri.y / Math.hypot(peri.x, peri.y, peri.z));
+    expect((latitude * 180) / Math.PI).toBeCloseTo(16.5, 0);
+    expect(bodyPositionAt(HALLEY, HALLEY.periodDays / 2 - HALLEY.epochDays!).y).toBeLessThan(0);
+  });
+});
+
+describe('orbit direction', () => {
+  it('is counterclockwise from the north for every planet, clockwise for Halley', () => {
+    for (const body of [...PLANETS, ...DWARF_PLANETS]) {
+      expect(turn(bodyPositionAt(body, 0), bodyPositionAt(body, 1)), body.id).toBeGreaterThan(0);
+    }
+    expect(turn(bodyPositionAt(HALLEY, 0), bodyPositionAt(HALLEY, 1))).toBeLessThan(0);
+  });
+
+  it('keeps every spin that turns backwards on a > 90° tilt', () => {
+    for (const body of [...PLANETS, ...DWARF_PLANETS]) {
+      expect(body.axialTiltDeg > 90, body.id).toBe(body.rotationPeriodHours < 0);
+    }
+  });
+});
+
 describe('bodyPositionAt', () => {
   it('puts Earth at perihelion (~0.98 AU) at epoch', () => {
     const p = bodyPositionAt(EARTH, 0);
@@ -97,7 +142,7 @@ describe('bodyPositionAt', () => {
     const phased = { ...EARTH, eccentricity: 0, epochDays: EARTH.periodDays / 4 };
     const p = bodyPositionAt(phased, 0);
     expect(p.x).toBeCloseTo(0, 6);
-    expect(p.z).toBeCloseTo(1, 6);
+    expect(p.z).toBeCloseTo(-1, 6);
     expect(Math.hypot(p.x, p.y, p.z)).toBeCloseTo(1, 6);
   });
 
@@ -122,14 +167,16 @@ describe('moonPositionAt', () => {
     const radius = 0.0124 * MOON.distancePlanetRadii;
     const p0 = moonPositionAt(retrograde, radius, 0);
     const p1 = moonPositionAt(retrograde, radius, retrograde.periodDays / 4);
-    const cross = p0.x * p1.z - p0.z * p1.x;
-    expect(Math.sign(cross)).toBe(-1);
+    expect(turn(p0, p1)).toBeLessThan(0);
+    expect(turn(moonPositionAt(MOON, radius, 0), moonPositionAt(MOON, radius, 1))).toBeGreaterThan(
+      0,
+    );
   });
 });
 
 describe('orbitPoints', () => {
   it('produces count * 3 finite scene-space points', () => {
-    const points = orbitPoints(1, 0.0167, 0, 256);
+    const points = orbitPoints(1, 0.0167, 0, 0, 256);
     expect(points.length).toBe(256 * 3);
     for (const v of points) {
       expect(Number.isFinite(v)).toBe(true);
@@ -137,12 +184,12 @@ describe('orbitPoints', () => {
   });
 
   it('scales to scene units (2 world units per AU)', () => {
-    const points = orbitPoints(1, 0, 0, 256);
+    const points = orbitPoints(1, 0, 0, 0, 256);
     expect(Math.hypot(points[0], points[1], points[2])).toBeCloseTo(2, 6);
   });
 
   it('starts at perihelion', () => {
-    const points = orbitPoints(5.203, 0.0489, 0, 256);
+    const points = orbitPoints(5.203, 0.0489, 0, 0, 256);
     const start = Math.hypot(points[0], points[1], points[2]);
     const aphelion = 5.203 * (1 + 0.0489) * 2;
     const perihelion = 5.203 * (1 - 0.0489) * 2;

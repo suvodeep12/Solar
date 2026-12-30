@@ -74,7 +74,9 @@ export function Comet() {
       HALLEY.distanceAu,
       HALLEY.eccentricity,
       HALLEY.inclinationDeg,
+      HALLEY.ascendingNodeDeg,
       512,
+      HALLEY.perihelionArgDeg,
     );
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
