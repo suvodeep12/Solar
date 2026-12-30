@@ -7,6 +7,7 @@ MERN app: React 19 + Vite SPA in `client/`, Express 5 + Mongoose API in `server/
 - Proactively suggest workflow improvements to keep everything 10/10; never stop at "good enough".
 - No mistakes: verify with the full gate and real-browser checks where possible; if something looks off, investigate before moving on.
 - Ask, never assume: ambiguous choices are a question, not a guess.
+- Rule of cool (user, 2026-12-30): not everything has to be realistic. Where spectacle and realism conflict in the visuals, pick spectacle. Dates, orbits and the facts in the info panel stay true.
 - Bleeding edge only: newest stable majors of tools/libraries; prefer fresh solutions over comfortable ones.
 - Any skill, MCP server, plugin, or tool may be used; installing new software on the machine is fine once confirmed by the user.
 - Record every confirmed improvement here so it survives sessions.
@@ -76,6 +77,10 @@ Run inside `client/` or `server/` — there is no root package.json, no workspac
 - Atmosphere color (2026-12-30): `duskColor` shows only when the Sun is behind the edge (`toward`). Air reddens light passing through it toward the viewer; reddening from every angle drew a red ring and a purple stripe on Earth. Earth's night floor must be the same everywhere, or a black stripe appears next to a lighter night
 - Finding planets (2026-12-30): **pans now stay where the user leaves them; this replaces the 3 s glide-back in the Phase A and Panning notes above**, which made the outer planets unreachable. `CameraRig` moves camera and target by the followed body's displacement and never resets the target outside a flight. Esc, "Whole system" or picking a body re-centers. In the overview, clicking empty sky does nothing and names never fade with distance (inner names hide once their orbits shrink into the Sun)
 - GPU after the planet shaders (Iris Xe, 1366×768, dpr 1): Saturn 6.9 ms, Jupiter 7.8
+- Living Sun (2026-12-30): `scene/activeSpots.ts` moves 14 eruptions over the Sun and feeds `sun.frag.glsl`. Each takes 14 to 26 s at a random place: slow heating while the gas winds into a swirl, a white-hot surge, a wave outward, then cooling. A spot may only relocate while dark, or it jumps on screen (tested). Keep `size` at 0.4 or less: the user found bigger spots far too big. One look everywhere, opening included; `uGlare` only makes it slightly brighter
+- **Do not bring back flare arches (user, 2026-12-30).** 3D loops above the edge were built and rejected: too tall, then rehearsed, then too sudden. New Sun motion belongs on the surface and needs a visible build-up
+- Sun shader traps: `active` is a reserved word in GLSL. `threads()` in `noise.glsl` fades detail finer than a pixel to its measured average (0.53); a guessed value turned the home-view Sun into a dim ember. Combine spots with `max` or by applying each in turn, never by picking the nearest: that draws a seam between two spots
+- GPU for the Sun (Iris Xe, 1366×768, dpr 1), old and new alternating in one session: close-up 8.5 → 9.5 ms, home view 8.8 → 8.9 ms
 
 ## Architecture
 

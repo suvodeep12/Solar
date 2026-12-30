@@ -12,9 +12,11 @@ import coronaVert from '../shaders/corona.vert.glsl?raw';
 import noise from '../shaders/noise.glsl?raw';
 import sunFrag from '../shaders/sun.frag.glsl?raw';
 import sunVert from '../shaders/sun.vert.glsl?raw';
+import { moveSpots, powers, SPOTS, spots } from './activeSpots.ts';
 import { applyLabelOpacity, introReveal, labelOpacity, sunScaleFor } from './focus.ts';
 
 const TAU = Math.PI * 2;
+const DEFINES = { SPOTS };
 
 export function Sun() {
   const meshRef = useRef<THREE.Mesh>(null);
@@ -23,7 +25,15 @@ export function Sun() {
   const coronaRef = useRef<THREE.ShaderMaterial>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const lastDays = useRef(0);
-  const surfaceUniforms = useMemo(() => ({ uTime: { value: 0 }, uGlare: { value: 1 } }), []);
+  const surfaceUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uGlare: { value: 1 },
+      uSpots: { value: spots },
+      uPower: { value: powers },
+    }),
+    [],
+  );
   const coronaUniforms = useMemo(() => ({ uTime: { value: 0 }, uGlare: { value: 1 } }), []);
 
   useFrame(({ camera, clock }, dt) => {
@@ -46,6 +56,7 @@ export function Sun() {
       material.uniforms.uTime.value = clock.elapsedTime;
       material.uniforms.uGlare.value = glare;
     }
+    moveSpots(clock.elapsedTime);
     if (labelRef.current) {
       applyLabelOpacity(
         labelRef.current,
@@ -99,6 +110,7 @@ export function Sun() {
           ref={surfaceRef}
           uniforms={surfaceUniforms}
           vertexShader={sunVert}
+          defines={DEFINES}
           fragmentShader={noise + sunFrag}
         />
       </mesh>

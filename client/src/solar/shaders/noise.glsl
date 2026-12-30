@@ -26,3 +26,23 @@ float fbm(vec3 p) {
   }
   return sum;
 }
+
+/** Thin bright threads. Octaves finer than a pixel (size px) turn into their average instead of flickering. */
+float threads(vec3 p, float px) {
+  const float AVERAGE = 0.53; // measured
+  float sum = 0.0;
+  float amp = 0.55;
+  for (int i = 0; i < 4; i++) {
+    float blur = smoothstep(0.3, 0.8, px);
+    float bright = AVERAGE;
+    if (blur < 1.0) {
+      float n = 1.0 - abs(noise3(p) * 2.0 - 1.0);
+      bright = mix(n * n, AVERAGE, blur);
+    }
+    sum += amp * bright;
+    p = p * 2.17 + 11.3;
+    px *= 2.17;
+    amp *= 0.52;
+  }
+  return sum;
+}
