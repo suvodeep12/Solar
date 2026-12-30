@@ -1,50 +1,61 @@
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { SUN } from '../bodies/jpl.ts';
 import { sunRadiusScene } from '../bodies/display.ts';
-import { proceduralTexture } from '../textures/procedural.ts';
-import { useNasaTexture } from '../textures/nasa.ts';
+import { visibleSpinStep } from '../simulation/orbitMath.ts';
 import { useTimeStore } from '../simulation/timeStore.ts';
 import { useUiStore } from '../simulation/uiStore.ts';
-import { Atmosphere } from './effects/Atmosphere.tsx';
+import coronaFrag from '../shaders/corona.frag.glsl?raw';
+import coronaVert from '../shaders/corona.vert.glsl?raw';
+import noise from '../shaders/noise.glsl?raw';
+import sunFrag from '../shaders/sun.frag.glsl?raw';
+import sunVert from '../shaders/sun.vert.glsl?raw';
+import { applyLabelOpacity, introReveal, labelOpacity, sunScaleFor } from './focus.ts';
 
 const TAU = Math.PI * 2;
 
 export function Sun() {
   const meshRef = useRef<THREE.Mesh>(null);
-  const materialRef = useRef<THREE.MeshStandardMaterial>(null);
+  const groupRef = useRef<THREE.Group>(null);
+  const surfaceRef = useRef<THREE.ShaderMaterial>(null);
+  const coronaRef = useRef<THREE.ShaderMaterial>(null);
   const labelRef = useRef<HTMLDivElement>(null);
-  const textureMode = useUiStore((s) => s.textureMode);
-  const nasaTexture = useNasaTexture('sun', textureMode === 'nasa');
-  const texture = nasaTexture ?? proceduralTexture('sun');
+  const lastDays = useRef(0);
+  const surfaceUniforms = useMemo(() => ({ uTime: { value: 0 }, uGlare: { value: 1 } }), []);
+  const coronaUniforms = useMemo(() => ({ uTime: { value: 0 }, uGlare: { value: 1 } }), []);
 
-  useFrame(({ camera, clock }) => {
+  useFrame(({ camera, clock }, dt) => {
     const days = useTimeStore.getState().days;
-    const spin = meshRef.current?.rotation;
-    if (spin) {
-      spin.y = (days * 24 * TAU) / SUN.rotationPeriodHours;
+    const { selectedId, intro } = useUiStore.getState();
+    if (meshRef.current) {
+      const turn = ((days - lastDays.current) * 24 * TAU) / SUN.rotationPeriodHours;
+      meshRef.current.rotation.y += visibleSpinStep(turn, dt);
     }
-    const label = labelRef.current;
-    if (label) {
-      const d = camera.position.length();
-      const opacity = Math.min(1, Math.max(0, (48 - d) / 36));
-      // Cull invisible labels from the DOM — 25 off-screen labels at overview
-      // otherwise keep (re)layout + composite cost even at opacity 0.
-      label.style.display = opacity > 0 ? '' : 'none';
-      label.style.opacity = String(opacity);
+    lastDays.current = days;
+    const distance = camera.position.length();
+    const group = groupRef.current;
+    if (group) {
+      const scale = sunScaleFor(distance, selectedId, intro !== 'done');
+      group.scale.setScalar(THREE.MathUtils.damp(group.scale.x, scale, 5, dt));
     }
-    const material = materialRef.current;
-    if (material) {
-      const t = clock.elapsedTime;
-      const pulse = 1 + 0.05 * Math.sin(t * 2.3) * Math.sin(t * 0.8 + 0.7);
-      material.emissiveIntensity = (textureMode === 'nasa' ? 1.5 : 2.2) * pulse;
+    const glare = 1 - THREE.MathUtils.smoothstep(group?.scale.x ?? 1, 0.45, 1);
+    for (const material of [surfaceRef.current, coronaRef.current]) {
+      if (!material) continue;
+      material.uniforms.uTime.value = clock.elapsedTime;
+      material.uniforms.uGlare.value = glare;
+    }
+    if (labelRef.current) {
+      applyLabelOpacity(
+        labelRef.current,
+        labelOpacity('sun', null, selectedId, distance) * introReveal(distance),
+      );
     }
   });
 
   return (
-    <group>
+    <group ref={groupRef}>
       <mesh
         onClick={(e) => {
           e.stopPropagation();
@@ -84,23 +95,25 @@ export function Sun() {
         }}
       >
         <sphereGeometry args={[sunRadiusScene(), 64, 48]} />
-        <meshStandardMaterial
-          ref={materialRef}
-          map={texture}
-          color="#000000"
-          emissive="#ff9d2e"
-          emissiveMap={texture}
-          emissiveIntensity={textureMode === 'nasa' ? 1.5 : 2.2}
+        <shaderMaterial
+          ref={surfaceRef}
+          uniforms={surfaceUniforms}
+          vertexShader={sunVert}
+          fragmentShader={noise + sunFrag}
         />
       </mesh>
-      <Atmosphere
-        radius={sunRadiusScene()}
-        color="#ffb84d"
-        intensity={0.5}
-        power={4.5}
-        scale={1.6}
-        pulse
-      />
+      <mesh scale={sunRadiusScene()} frustumCulled={false} raycast={() => null}>
+        <planeGeometry args={[2, 2]} />
+        <shaderMaterial
+          ref={coronaRef}
+          uniforms={coronaUniforms}
+          vertexShader={coronaVert}
+          fragmentShader={noise + coronaFrag}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
       <Html center zIndexRange={[40, 0]} className="pointer-events-none">
         <div
           ref={labelRef}

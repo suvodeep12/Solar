@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { simDate, useTimeStore } from '../simulation/timeStore.ts';
 import { ExploreMenu } from './ExploreMenu.tsx';
 import { KeyboardHints } from './KeyboardHints.tsx';
+import { PlanetsMenu } from './PlanetsMenu.tsx';
 
 const SPEEDS = [0.5, 1, 7, 30, 365] as const;
 
@@ -50,7 +51,11 @@ export function TimeControls() {
         </button>
         <time dateTime={`${date}Z`} className="hud-date">
           {dayFormat.format(new Date(`${date}Z`))}
-          <span className="hud-muted"> {clock} UTC</span>
+          <span className="hud-muted">
+            {' '}
+            {clock}
+            <span className="hud-zone"> UTC</span>
+          </span>
         </time>
       </div>
 
@@ -81,6 +86,7 @@ export function TimeControls() {
       </div>
 
       <div className="hud-menus">
+        <PlanetsMenu />
         <ExploreMenu />
         <KeyboardHints />
       </div>

@@ -5,7 +5,14 @@ export type TextureMode = 'procedural' | 'nasa';
 /** Absolute camera-pose presets ("photo mode"). Extensible. */
 export type ViewId = 'galactic-band';
 
+/** The opening shot: waiting for Earth's photos, running, or over. */
+export type IntroState = 'loading' | 'playing' | 'done';
+
+const reducedMotion =
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export interface UiState {
+  intro: IntroState;
   /** Currently focused body id, null = overview */
   selectedId: string | null;
   textureMode: TextureMode;
@@ -18,9 +25,11 @@ export interface UiState {
   select: (id: string | null) => void;
   setTextureMode: (mode: TextureMode) => void;
   setView: (id: ViewId | null) => void;
+  setIntro: (intro: IntroState) => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
+  intro: reducedMotion ? 'done' : 'loading',
   selectedId: null,
   textureMode: 'nasa',
   focusTick: 0,
@@ -28,5 +37,6 @@ export const useUiStore = create<UiState>((set) => ({
   viewTick: 0,
   select: (id) => set((s) => ({ selectedId: id, focusTick: s.focusTick + 1 })),
   setTextureMode: (mode) => set({ textureMode: mode }),
+  setIntro: (intro) => set({ intro }),
   setView: (viewId) => set((s) => ({ viewId, viewTick: s.viewTick + 1 })),
 }));

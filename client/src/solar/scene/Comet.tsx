@@ -4,6 +4,8 @@ import { useFrame } from '@react-three/fiber';
 import { HALLEY } from '../bodies/comets.ts';
 import { AU_UNIT, bodyPositionAt, orbitPoints } from '../simulation/orbitMath.ts';
 import { useTimeStore } from '../simulation/timeStore.ts';
+import { useUiStore } from '../simulation/uiStore.ts';
+import { fadeTo, introReveal, isCloseUp } from './focus.ts';
 
 const RINGS = 24;
 const SEGMENTS = 14;
@@ -67,6 +69,8 @@ export function Comet() {
   const tailRef = useRef<THREE.Mesh>(null);
   const tailMaterialRef = useRef<THREE.ShaderMaterial>(null);
   const haloRef = useRef<THREE.Mesh>(null);
+  const orbitRef = useRef<THREE.LineLoop>(null);
+  const orbitMaterialRef = useRef<THREE.LineBasicMaterial>(null);
   const geo = useMemo(() => tailGeometry(), []);
 
   const orbit = useMemo(() => {
@@ -90,8 +94,14 @@ export function Comet() {
     }
   }, []);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }, dt) => {
     const days = useTimeStore.getState().days;
+    if (orbitRef.current && orbitMaterialRef.current) {
+      const shown = isCloseUp(useUiStore.getState().selectedId)
+        ? 0
+        : introReveal(camera.position.length());
+      fadeTo(orbitRef.current, orbitMaterialRef.current, 0.18 * shown, dt);
+    }
     const p = bodyPositionAt(HALLEY, days);
     const x = p.x * AU_UNIT;
     const y = p.y * AU_UNIT;
@@ -123,8 +133,14 @@ export function Comet() {
 
   return (
     <group>
-      <lineLoop geometry={orbit} frustumCulled={false}>
-        <lineBasicMaterial color="#8fa3b8" transparent opacity={0.18} depthWrite={false} />
+      <lineLoop ref={orbitRef} geometry={orbit} frustumCulled={false}>
+        <lineBasicMaterial
+          ref={orbitMaterialRef}
+          color="#8fa3b8"
+          transparent
+          opacity={0}
+          depthWrite={false}
+        />
       </lineLoop>
 
       <group ref={groupRef}>

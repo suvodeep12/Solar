@@ -8,6 +8,7 @@ import {
   moonPositionAt,
   orbitalPlanePosition,
   orbitPoints,
+  visibleSpinStep,
   type Vec3,
 } from './orbitMath.ts';
 import { HALLEY } from '../bodies/comets.ts';
@@ -207,5 +208,20 @@ describe('dateFromDays', () => {
     // 2000 is a leap year: 365 days later is Dec 31, 366 is Jan 1 2001
     expect(dateFromDays(365)).toBe('2000-12-31T12:00:00.000Z');
     expect(dateFromDays(366)).toBe('2001-01-01T12:00:00.000Z');
+  });
+});
+
+describe('visibleSpinStep', () => {
+  const dt = 1 / 60;
+
+  it('is nearly exact at real-time pace', () => {
+    const turn = (2 * Math.PI * dt) / 86_400;
+    expect(visibleSpinStep(turn, dt) / turn).toBeCloseTo(1, 2);
+  });
+
+  it('caps fast time and keeps direction', () => {
+    expect(visibleSpinStep(100, dt)).toBeLessThanOrEqual(0.05 * dt);
+    expect(visibleSpinStep(-100, dt)).toBeCloseTo(-visibleSpinStep(100, dt));
+    expect(visibleSpinStep(1, 0)).toBe(0);
   });
 });

@@ -1,0 +1,100 @@
+import * as THREE from 'three';
+import { useMemo } from 'react';
+import planetFrag from '../shaders/planet.frag.glsl?raw';
+import planetVert from '../shaders/planet.vert.glsl?raw';
+import ringFrag from '../shaders/ring.frag.glsl?raw';
+import ringVert from '../shaders/ring.vert.glsl?raw';
+
+interface Surface {
+  /** Brightness multiplier for the photo */
+  gain: number;
+  /** Terrain height in planet radii; leave out for cloud tops */
+  relief?: number;
+  /** 1 keeps the photo's color, 0 is gray */
+  saturation?: number;
+  /** 0..1 darkening toward the edge of the disc */
+  limb?: number;
+}
+
+const DEFAULT_SURFACE: Surface = { gain: 1.2, relief: 0.004 };
+
+const SURFACES: Record<string, Surface> = {
+  mercury: { gain: 1.5, relief: 0.006 },
+  venus: { gain: 1.1, limb: 0.5 },
+  mars: { gain: 1.4, relief: 0.004, saturation: 0.75 },
+  jupiter: { gain: 1.15, limb: 0.6 },
+  saturn: { gain: 1.25, limb: 0.6 },
+  uranus: { gain: 1.15, limb: 0.7 },
+  // Voyager's famous deep blue was contrast-stretched; Neptune is really paler.
+  neptune: { gain: 1.7, limb: 0.7, saturation: 0.6 },
+};
+
+/** Ring edges in planet radii plus opacity; both materials must agree on it. */
+export interface Ring {
+  map: THREE.Texture;
+  inner: number;
+  outer: number;
+  opacity: number;
+}
+
+const ringVector = (ring: Ring | null) =>
+  ring ? new THREE.Vector3(ring.inner, ring.outer, ring.opacity) : new THREE.Vector3();
+
+/** Sunlit surface of every planet but Earth, with the shadow its rings cast on it. */
+export function SurfaceMaterial({
+  id,
+  map,
+  ring,
+}: {
+  id: string;
+  map: THREE.Texture;
+  ring: Ring | null;
+}) {
+  const uniforms = useMemo(() => {
+    const surface = SURFACES[id] ?? DEFAULT_SURFACE;
+    return {
+      uMap: { value: map },
+      uGain: { value: surface.gain },
+      uSaturation: { value: surface.saturation ?? 1 },
+      uRelief: { value: surface.relief ?? 0 },
+      uLimb: { value: surface.limb ?? 0 },
+      uRingMap: { value: ring?.map ?? null },
+      uRing: { value: ringVector(ring) },
+    };
+  }, [id, map, ring]);
+
+  // The key rebuilds the material when a photo replaces its placeholder.
+  return (
+    <shaderMaterial
+      key={`${map.uuid}${ring?.map.uuid ?? ''}`}
+      uniforms={uniforms}
+      vertexShader={planetVert}
+      fragmentShader={planetFrag}
+    />
+  );
+}
+
+/** Rings lit by the Sun, with the planet's shadow across them. */
+export function RingMaterial({ ring, radius, tint }: { ring: Ring; radius: number; tint: string }) {
+  const uniforms = useMemo(
+    () => ({
+      uRingMap: { value: ring.map },
+      uRing: { value: ringVector(ring) },
+      uRadius: { value: radius },
+      uTint: { value: new THREE.Color(tint).multiplyScalar(1.7) },
+    }),
+    [ring, radius, tint],
+  );
+
+  return (
+    <shaderMaterial
+      key={ring.map.uuid}
+      uniforms={uniforms}
+      vertexShader={ringVert}
+      fragmentShader={ringFrag}
+      transparent
+      side={THREE.DoubleSide}
+      depthWrite={false}
+    />
+  );
+}

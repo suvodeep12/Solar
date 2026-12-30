@@ -15,8 +15,8 @@ interface StarShell {
 
 /** Two depth shells of stars: a near layer with parallax, a dense far layer. */
 const SHELLS: StarShell[] = [
-  { radius: 64, count: 4_000, sizeMin: 1.7, sizeMax: 4.0, brightness: 1.0 },
-  { radius: 175, count: 9_000, sizeMin: 1.0, sizeMax: 2.5, brightness: 0.85 },
+  { radius: 64, count: 4_000, sizeMin: 0.55, sizeMax: 2.6, brightness: 1.0 },
+  { radius: 175, count: 9_000, sizeMin: 1.1, sizeMax: 3.4, brightness: 0.85 },
 ];
 
 /** Temperature-tinted star palette: mostly dim white, some blue/amber, few red. */
@@ -46,7 +46,8 @@ function buildGeometry(shells: StarShell[]): THREE.BufferGeometry {
       positions[i * 3] = r * Math.cos(theta) * radius;
       positions[i * 3 + 1] = z * radius;
       positions[i * 3 + 2] = r * Math.sin(theta) * radius;
-      sizes[i] = shell.sizeMin + rand() * (shell.sizeMax - shell.sizeMin);
+      // Steep curve: nearly all stars are points, a handful stand out.
+      sizes[i] = shell.sizeMin + Math.pow(rand(), 9) * (shell.sizeMax - shell.sizeMin);
       twinkles[i] = rand() * Math.PI * 2;
       const pick = rand();
       const color =

@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import * as THREE from 'three';
+import { useUiStore } from '../simulation/uiStore.ts';
 import { getMaxAnisotropy } from './anisotropy.ts';
+import { proceduralTexture } from './procedural.ts';
 import sun from '../../assets/textures/2k_sun.jpg';
 import mercury from '../../assets/textures/2k_mercury.jpg';
 import venus from '../../assets/textures/2k_venus_atmosphere.jpg';
@@ -51,6 +53,7 @@ export async function fetchNasaTexture(id: string): Promise<THREE.Texture> {
         }
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = getMaxAnisotropy();
+        if (id === 'earth_night') texture.wrapS = THREE.RepeatWrapping; // read half a turn over
         resolve(texture);
       },
       undefined,
@@ -91,6 +94,7 @@ function cloudAlphaTexture(image: HTMLImageElement | HTMLCanvasElement): THREE.C
   }
   ctx.putImageData(data, 0, 0);
   const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping; // clouds drift past the map's edge
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = getMaxAnisotropy();
   return texture;
@@ -109,4 +113,30 @@ export function useNasaTexture(id: string, enabled: boolean): THREE.Texture | un
     retry: 0,
   });
   return data;
+}
+
+/** Dark stand-in while a photo loads. Clear, so it also works for clouds and rings. */
+const PENDING = new THREE.DataTexture(new Uint8Array([20, 20, 24, 0]), 1, 1);
+PENDING.needsUpdate = true;
+
+/**
+ * The texture to draw for a body in the current texture mode. Procedural maps
+ * are painted only when really needed (procedural mode, or no photo): painting
+ * the whole set at startup froze the page for seconds.
+ */
+export function useBodyTexture(id: string): THREE.Texture {
+  const nasa = useUiStore((s) => s.textureMode) === 'nasa';
+  const hasPhoto = id in TEXTURE_URLS;
+  const { data, isPending } = useQuery({
+    queryKey: ['nasa-texture', id],
+    queryFn: () => fetchNasaTexture(id),
+    enabled: nasa && hasPhoto,
+    staleTime: Infinity,
+    retry: 0,
+  });
+  if (nasa && hasPhoto) {
+    if (data) return data;
+    if (isPending) return PENDING;
+  }
+  return proceduralTexture(id);
 }

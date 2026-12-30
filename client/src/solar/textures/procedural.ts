@@ -224,21 +224,56 @@ function sunTexture(seed: number): THREE.CanvasTexture {
   return canvasTexture(canvas);
 }
 
-/** Faint icy world (dwarf planets, icy moons). */
-function icyTexture(seed: number): THREE.CanvasTexture {
-  const width = 512;
-  const height = 256;
+/** Smooth 3D value noise. Sampled on a sphere it has no seam and no pinch at the poles. */
+function valueNoise3(seed: number): (x: number, y: number, z: number) => number {
+  const rand = mulberry32(seed);
+  const lattice = Float32Array.from({ length: 32 ** 3 }, rand);
+  const at = (x: number, y: number, z: number) =>
+    lattice[((z & 31) << 10) | ((y & 31) << 5) | (x & 31)];
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  return (x, y, z) => {
+    const [xi, yi, zi] = [Math.floor(x), Math.floor(y), Math.floor(z)];
+    const [u, v, w] = [ease(x - xi), ease(y - yi), ease(z - zi)];
+    const row = (dy: number, dz: number) => {
+      const a = at(xi, yi + dy, zi + dz);
+      return a + (at(xi + 1, yi + dy, zi + dz) - a) * u;
+    };
+    const near = row(0, 0) + (row(1, 0) - row(0, 0)) * v;
+    const far = row(0, 1) + (row(1, 1) - row(0, 1)) * v;
+    return near + (far - near) * w;
+  };
+}
+
+type Rgb = [number, number, number];
+
+/** Icy world without a photo: broad dark and bright regions with rough detail. */
+function icyTexture(seed: number, dark: Rgb, bright: Rgb): THREE.CanvasTexture {
+  const width = 768;
+  const height = 384;
   const [canvas, ctx] = makeCanvas(width, height);
-  const noise = valueNoise(seed, 24);
+  const noise = valueNoise3(seed);
   const image = ctx.createImageData(width, height);
   for (let y = 0; y < height; y++) {
+    const lat = (y / height) * Math.PI;
     for (let x = 0; x < width; x++) {
-      const n = fbm(noise, x / 42, y / 42, 4);
-      const v = 148 + n * 110;
+      const lon = (x / width) * Math.PI * 2;
+      let n = 0;
+      let amp = 0.5;
+      let freq = 2.2;
+      for (let octave = 0; octave < 6; octave++) {
+        n +=
+          amp *
+          noise(
+            16 + Math.sin(lat) * Math.cos(lon) * freq,
+            16 + Math.cos(lat) * freq,
+            16 + Math.sin(lat) * Math.sin(lon) * freq,
+          );
+        amp *= 0.55;
+        freq *= 2.1;
+      }
+      const t = Math.min(1, Math.max(0, (n - 0.27) / 0.5));
       const idx = (y * width + x) * 4;
-      image.data[idx] = Math.min(255, v);
-      image.data[idx + 1] = Math.min(255, v + 8);
-      image.data[idx + 2] = Math.min(255, v + 22);
+      for (let c = 0; c < 3; c++) image.data[idx + c] = dark[c] + (bright[c] - dark[c]) * t;
       image.data[idx + 3] = 255;
     }
   }
@@ -370,8 +405,14 @@ export function proceduralTexture(id: string): THREE.CanvasTexture {
     case 'earth_clouds':
       texture = cloudsTexture(seed);
       break;
+    case 'ceres':
+      texture = icyTexture(seed, [52, 50, 48], [112, 108, 103]);
+      break;
+    case 'pluto':
+      texture = icyTexture(seed, [84, 62, 50], [232, 216, 196]);
+      break;
     default:
-      texture = icyTexture(seed);
+      texture = icyTexture(seed, [158, 162, 170], [240, 242, 246]);
   }
   cache.set(id, texture);
   return texture;
