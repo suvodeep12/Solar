@@ -6,11 +6,11 @@ A real-time 3D solar system built with React Three Fiber, running JPL-derived or
 
 ## Features
 
-- Real JPL orbital data (Kepler elements, J2000 epoch) for the Sun, 8 planets, Ceres, Pluto, Eris — plus 9 moons
+- Real JPL orbital data (Kepler elements, J2000 epoch) for the Sun, 8 planets, Ceres, Pluto, Eris — plus 10 moons
 - Time controls: pause, 0.5×–365× speed, jump to real time, reset to J2000
 - NASA 2K photo textures by default (vendored, served same-origin); procedural canvas fallback; toggle in-app
 - Click any body to focus it; orbit lines, asteroid belt, Bloom post-processing
-- 34 unit tests on the pure orbital math; zero WebGL in tests (jsdom can't run it)
+- Unit tests on the pure orbital math; zero WebGL in tests (jsdom can't run it)
 
 ## Quickstart
 
@@ -41,7 +41,9 @@ A `server/` (Express 5 + Mongoose API) is planned next.
 
 ## Credits
 
-Planet texture maps by [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0), vendored locally; Saturn's ring map is Grant Hutchison's [Celestia texture](https://www.classe.cornell.edu/~seb/celestia/hutchison/saturn-rings.html) (public domain). Pluto, Ceres and small moons use procedural fallbacks.
+Planet texture maps by [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0), vendored locally; Saturn's ring map is Grant Hutchison's [Celestia texture](https://www.classe.cornell.edu/~seb/celestia/hutchison/saturn-rings.html) (public domain). Pluto, Ceres, Eris and Titania use procedural fallbacks.
+
+Moon maps, shrunk and tinted, with ground no spacecraft photographed filled in: Io, Europa, Ganymede and Callisto from [USGS Astrogeology](https://astrogeology.usgs.gov/) mosaics of Voyager and Galileo images; Charon from the [USGS New Horizons mosaic](https://astrogeology.usgs.gov/search/map/charon_new_horizons_lorri_mvic_global_mosaic_300m) (NASA/JHUAPL/SwRI/LPI); [Titan](https://www.jpl.nasa.gov/images/pia19658-titan-global-map-june-2015/) and [Enceladus](https://photojournal.jpl.nasa.gov/catalog/PIA08417) from Cassini (NASA/JPL/Space Science Institute); [Triton](https://photojournal.jpl.nasa.gov/catalog/PIA18668) from Voyager 2 (NASA/JPL-Caltech/Lunar and Planetary Institute).
 
 ## Live demo
 

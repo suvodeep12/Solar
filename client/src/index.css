@@ -115,6 +115,16 @@ body,
   }
 }
 
+.hud-menu > .hud-place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hud-menu > .hud-moon {
+  padding-left: 28px;
+}
+
 .hud-heading {
   padding: 12px 10px 4px;
   font-size: 13px;
@@ -150,7 +160,8 @@ body,
   color: #fff;
 }
 
-.hud-button[aria-pressed='true'] {
+.hud-button[aria-pressed='true'],
+.hud-button[aria-current='true'] {
   background: rgb(255 255 255 / 16%);
   color: #fff;
 }
@@ -189,9 +200,18 @@ body,
     justify-content: space-between;
   }
 
-  .hud-speeds .hud-button {
+  .hud-speeds .hud-button,
+  .hud-menus > .hud-button {
     min-width: 36px;
     padding: 0 6px;
+  }
+
+  .hud-zone {
+    display: none;
+  }
+
+  .hud-date {
+    width: 152px;
   }
 
   .hud-shortcuts {
@@ -213,4 +233,75 @@ body,
   .hud-button {
     transition: none;
   }
+}
+
+/* Opening shot: black until ready, then a title over Earth's night side. */
+.intro {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  pointer-events: none;
+  background: #000;
+  transition: background-color 2s ease-out;
+}
+
+.intro[data-state='playing'],
+.intro[data-state='done'] {
+  background: transparent;
+}
+
+.intro-title {
+  position: absolute;
+  right: 24px;
+  bottom: 13vh;
+  left: 24px;
+  opacity: 0;
+  text-align: center;
+  transition: opacity 600ms;
+}
+
+.intro-title h1 {
+  font-size: clamp(40px, 6.5vw, 88px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: #fff;
+  text-shadow: 0 2px 40px rgb(0 0 0 / 60%);
+}
+
+.intro-title p {
+  margin-top: 14px;
+  font-size: 17px;
+  color: #e2e8f0;
+  text-wrap: balance;
+  text-shadow: 0 1px 12px #000;
+}
+
+.intro[data-state='playing'] .intro-title {
+  animation: intro-title 6.4s 1.2s both;
+}
+
+@keyframes intro-title {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  22%,
+  78% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.hud {
+  transition: opacity 900ms;
+}
+
+.hud[inert] {
+  opacity: 0;
 }

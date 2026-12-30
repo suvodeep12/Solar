@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AU_UNIT } from '../simulation/orbitMath.ts';
+import { useUiStore } from '../simulation/uiStore.ts';
+import { fadeTo, introReveal, isCloseUp } from './focus.ts';
 
 export interface ParticleBeltProps {
   count: number;
@@ -42,9 +44,9 @@ export function ParticleBelt({
   rotateSpeed = 0,
   seed = 1,
 }: ParticleBeltProps) {
-  const solid = opacity === 1;
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.InstancedMesh>(null);
+  const materialRef = useRef<THREE.MeshLambertMaterial>(null);
 
   const instances = useMemo(() => {
     const matrix = new THREE.Matrix4();
@@ -93,26 +95,23 @@ export function ParticleBelt({
     }
   }, [instances]);
 
-  useFrame((_, dt) => {
-    if (groupRef.current && rotateSpeed !== 0) {
-      groupRef.current.rotation.y += dt * rotateSpeed;
-    }
+  useFrame(({ camera }, dt) => {
+    const group = groupRef.current;
+    if (!group || !materialRef.current) return;
+    group.rotation.y += dt * rotateSpeed;
+    // Rocks clear out of planet close-ups and arrive as the opening pulls back.
+    const shown = isCloseUp(useUiStore.getState().selectedId)
+      ? 0
+      : introReveal(camera.position.length());
+    fadeTo(group, materialRef.current, opacity * shown, dt);
   });
 
   return (
     <group ref={groupRef}>
       <instancedMesh ref={meshRef} args={[undefined, undefined, count]} frustumCulled={false}>
         <icosahedronGeometry args={[1, 0]} />
-        {/* Solid rocks write depth so hidden pixels are skipped; the key
-            recompiles the shader when the belt switches to see-through. */}
-        <meshLambertMaterial
-          key={solid ? 'solid' : 'faded'}
-          color="#ffffff"
-          flatShading
-          transparent={!solid}
-          opacity={opacity}
-          depthWrite={solid}
-        />
+        {/* Rocks write depth so a fading belt never shows rocks through rocks. */}
+        <meshLambertMaterial ref={materialRef} flatShading transparent opacity={0} />
       </instancedMesh>
     </group>
   );

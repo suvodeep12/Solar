@@ -1,5 +1,9 @@
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { DWARF_PLANETS, PLANETS } from '../../bodies/jpl.ts';
+import { sceneBody } from '../../bodies/display.ts';
+import { AU_UNIT, bodyPositionAt } from '../../simulation/orbitMath.ts';
+import { useTimeStore } from '../../simulation/timeStore.ts';
 
 /**
  * Classic lens-flare sprite chain along the sun→screen-center axis: an
@@ -120,6 +124,30 @@ const SUN_NDC = new THREE.Vector3();
 const GHOST_NDC = new THREE.Vector3();
 const DELTA_WORLD = new THREE.Vector3();
 
+const TO_SUN = new THREE.Vector3();
+const TO_BODY = new THREE.Vector3();
+const BLOCKERS = [...PLANETS, ...DWARF_PLANETS].map((spec) => ({
+  spec,
+  radius: sceneBody(spec).radiusScene,
+}));
+
+/** 0 when a planet hides the sun from the camera, easing to 1 as it clears the edge. */
+function sunVisibility(cameraPosition: THREE.Vector3): number {
+  const days = useTimeStore.getState().days;
+  TO_SUN.copy(cameraPosition).negate();
+  const sunDistance = TO_SUN.length();
+  let visible = 1;
+  for (const { spec, radius } of BLOCKERS) {
+    const p = bodyPositionAt(spec, days);
+    TO_BODY.set(p.x, p.y, p.z).multiplyScalar(AU_UNIT).sub(cameraPosition);
+    const distance = TO_BODY.length();
+    if (distance > sunDistance || distance <= radius) continue;
+    const gap = TO_BODY.angleTo(TO_SUN) - Math.asin(radius / distance);
+    visible = Math.min(visible, THREE.MathUtils.smoothstep(gap, -0.06, 0.05));
+  }
+  return visible;
+}
+
 /** NDC distance from center at which the sun is considered off-screen */
 const OFF_SCREEN_DIST = 1.05;
 
@@ -135,7 +163,7 @@ export function LensFlare() {
     }
     // Strength grows as the sun leaves center; fade at the very edge so it
     // never pops in or out abruptly (reaches 0 at the off-screen cutoff).
-    const strength = Math.min(1, dist * 1.25);
+    const strength = Math.min(1, dist * 1.25) * sunVisibility(camera.position);
     const fade = Math.max(0, Math.min(1, (OFF_SCREEN_DIST - dist) / 0.25));
     for (const e of flare) {
       const ax = SUN_NDC.x * (1 - e.t);

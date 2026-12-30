@@ -1,14 +1,12 @@
 import { moonById, moonId } from '../bodies/jpl.ts';
-import { sceneBody, sceneMoonSpec } from '../bodies/display.ts';
-import { bodyPositionAt, moonPositionAt } from './orbitMath.ts';
-import { tiltedPosition } from './axialTilt.ts';
+import { moonPositionAt } from './orbitMath.ts';
+import { localSunDirection } from './axialTilt.ts';
 
 export type Alignment = 'transit' | 'eclipse';
 
 /**
  * Find the day in [t0, t1] when a moon is best aligned with the sun as seen
- * from its parent planet — the same geometry as the live transit-spot /
- * lunar-eclipse gates in `Planet.tsx` `Moon`:
+ * from its parent planet:
  *   - 'transit': moon between planet and sun (dot(moonDir, sunDir) → +1)
  *     e.g. Io's shadow crossing Jupiter's disk.
  *   - 'eclipse': moon in the planet's umbra (dot → −1), e.g. a total lunar
@@ -27,21 +25,13 @@ export function findAlignmentDay(
   const ref = moonById(moonId(parentId, moonName));
   if (!ref) return null;
   const parent = ref.parent;
-  const planetScene = sceneBody(parent);
-  const moonScene = sceneMoonSpec(ref.moon, planetScene.radiusScene);
 
   // Score: +1 moon dead-on the sun line (transit), −1 dead-on the anti-sun
   // line (eclipse). The sign flips so both extremes are the same maximum.
   const score = (t: number): number => {
-    const sunP = bodyPositionAt(parent, t);
-    const sunLen = Math.hypot(sunP.x, sunP.y, sunP.z);
-    const sunDir = tiltedPosition(
-      { x: -sunP.x / sunLen, y: -sunP.y / sunLen, z: -sunP.z / sunLen },
-      parent.axialTiltDeg,
-    );
-    const moonP = moonPositionAt(ref.moon, moonScene.sceneDistance, t);
-    const moonLen = Math.hypot(moonP.x, moonP.y, moonP.z);
-    const dot = (moonP.x * sunDir.x + moonP.y * sunDir.y + moonP.z * sunDir.z) / moonLen;
+    const sunDir = localSunDirection(parent, t);
+    const moonP = moonPositionAt(ref.moon, 1, t);
+    const dot = moonP.x * sunDir.x + moonP.y * sunDir.y + moonP.z * sunDir.z;
     return alignment === 'transit' ? dot : -dot;
   };
 

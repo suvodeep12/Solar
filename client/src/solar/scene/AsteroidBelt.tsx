@@ -1,13 +1,10 @@
 import { ParticleBelt } from './ParticleBelt.tsx';
-import { useUiStore } from '../simulation/uiStore.ts';
 
 /** Main asteroid belt: warm rocky browns, ~2.2–3.2 AU. */
 export function AsteroidBelt() {
-  const selectedId = useUiStore((s) => s.selectedId);
-
   return (
     <ParticleBelt
-      count={5_000}
+      count={9_000}
       innerAu={2.2}
       outerAu={3.2}
       maxInclinationDeg={12} // real tail reaches ~20°, but those rocks cross the Sun in the opening view
@@ -21,9 +18,8 @@ export function AsteroidBelt() {
         '#8f7a6a',
         '#66594c',
       ]}
-      sizeMin={0.015}
-      sizeMax={0.075}
-      opacity={selectedId === null ? 1 : 0.22}
+      sizeMin={0.006}
+      sizeMax={0.042}
       rotateSpeed={0.004}
       seed={11}
     />

@@ -105,6 +105,19 @@ export function moonPositionAt(moon: MoonSpec, orbitRadiusScene: number, tDays: 
   return { x: p.x, y: 0, z: -p.z }; // -z: counterclockwise seen from the pole
 }
 
+/** Fastest spin drawn on screen, radians per second. */
+const MAX_VISIBLE_SPIN = 0.05;
+
+/**
+ * How far to turn a body this frame when time moved it by `turn` radians in
+ * `dt` seconds. True at real-time pace, but levels off below MAX_VISIBLE_SPIN:
+ * at 1 day/s Earth would otherwise blur through a full turn every second.
+ */
+export function visibleSpinStep(turn: number, dt: number): number {
+  const max = MAX_VISIBLE_SPIN * dt;
+  return max > 0 ? turn / (1 + Math.abs(turn) / max) : 0;
+}
+
 /** Sample N points of an orbit (AU) for a line geometry. */
 export function orbitPoints(
   semiMajorAu: number,

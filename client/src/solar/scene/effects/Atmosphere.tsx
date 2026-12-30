@@ -1,6 +1,5 @@
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useLayoutEffect, useRef } from 'react';
+import { useMemo } from 'react';
 import atmosphereFrag from '../../shaders/atmosphere.frag.glsl?raw';
 import atmosphereVert from '../../shaders/atmosphere.vert.glsl?raw';
 
@@ -8,65 +7,38 @@ export interface AtmosphereProps {
   /** World-unit radius of the body the shell wraps */
   radius: number;
   color: string;
+  /** Color of the air along the day/night line */
+  duskColor: string;
   intensity: number;
-  /** Fresnel power: higher = thinner, more concentrated rim */
-  power: number;
-  /** Shell radius multiplier */
-  scale: number;
-  /** Slow breathing animation (used by the Sun's corona) */
-  pulse?: boolean;
+  /** How fast the air thins with height, in body radii */
+  height: number;
 }
 
-/** Fresnel rim glow — additive shell that brightens toward the silhouette. */
-export function Atmosphere({
-  radius,
-  color,
-  intensity,
-  power,
-  scale,
-  pulse = false,
-}: AtmosphereProps) {
-  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
-  const meshRef = useRef<THREE.Mesh>(null);
-
-  useLayoutEffect(() => {
-    materialRef.current = new THREE.ShaderMaterial({
-      uniforms: {
-        uColor: { value: new THREE.Color(color) },
-        uIntensity: { value: intensity },
-        uPower: { value: power },
-      },
-      vertexShader: atmosphereVert,
-      fragmentShader: atmosphereFrag,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const mesh = meshRef.current;
-    const material = materialRef.current;
-    if (mesh && material) {
-      mesh.material = material;
-    }
-    return () => {
-      materialRef.current?.dispose();
-      materialRef.current = null;
-    };
-  }, [color, intensity, power]);
-
-  useFrame(({ clock }) => {
-    if (pulse) {
-      const material = materialRef.current;
-      if (material) {
-        const t = clock.elapsedTime;
-        material.uniforms.uIntensity.value =
-          intensity * (1 + 0.1 * Math.sin(t * 1.9) * Math.sin(t * 0.7 + 1.1));
-      }
-    }
-  });
+/** Sunlit air around a planet: bright on the day edge, colored at dusk, dark at night. */
+export function Atmosphere({ radius, color, duskColor, intensity, height }: AtmosphereProps) {
+  const shell = 1 + height * 6;
+  const uniforms = useMemo(
+    () => ({
+      uDayColor: { value: new THREE.Color(color) },
+      uDuskColor: { value: new THREE.Color(duskColor) },
+      uIntensity: { value: intensity },
+      uHeight: { value: height },
+      uShell: { value: shell },
+    }),
+    [color, duskColor, intensity, height, shell],
+  );
 
   return (
-    <mesh ref={meshRef} scale={radius * scale} renderOrder={2}>
-      <sphereGeometry args={[1, 48, 32]} />
+    <mesh scale={radius * shell} renderOrder={2} raycast={() => null}>
+      <sphereGeometry args={[1, 96, 64]} />
+      <shaderMaterial
+        uniforms={uniforms}
+        vertexShader={atmosphereVert}
+        fragmentShader={atmosphereFrag}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
     </mesh>
   );
 }

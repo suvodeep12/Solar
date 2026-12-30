@@ -2,35 +2,27 @@ import { describe, expect, it } from 'vitest';
 import { findAlignmentDay, findTransitDay } from './transits.ts';
 import { MOMENTS } from './presets.ts';
 import { HALLEY } from '../bodies/comets.ts';
-import { bodyPositionAt, moonPositionAt } from './orbitMath.ts';
-import { sceneBody, sceneMoonSpec } from '../bodies/display.ts';
+import { moonPositionAt } from './orbitMath.ts';
+import { sceneMoonSpec } from '../bodies/display.ts';
 import { bodyById, moonById, moonId, PLANETS } from '../bodies/jpl.ts';
-import { subSolarLatitude, tiltedPosition } from './axialTilt.ts';
+import { localSunDirection, subSolarLatitude } from './axialTilt.ts';
 
-/** Alignment score of a moon at day t — mirrors the live gate math. */
+/** Alignment score of a moon at day t. */
 function alignmentAt(parentId: string, moonName: string, t: number): number {
   const ref = moonById(moonId(parentId, moonName))!;
   const parent = ref.parent;
-  const planetScene = sceneBody(parent);
-  const moonScene = sceneMoonSpec(ref.moon, planetScene.radiusScene);
-  const sunP = bodyPositionAt(parent, t);
-  const sunLen = Math.hypot(sunP.x, sunP.y, sunP.z);
-  const sunDir = tiltedPosition(
-    { x: -sunP.x / sunLen, y: -sunP.y / sunLen, z: -sunP.z / sunLen },
-    parent.axialTiltDeg,
-  );
+  const moonScene = sceneMoonSpec(ref.moon, ref.parent);
+  const sunDir = localSunDirection(parent, t);
   const moonP = moonPositionAt(ref.moon, moonScene.sceneDistance, t);
   const moonLen = Math.hypot(moonP.x, moonP.y, moonP.z);
   return (moonP.x * sunDir.x + moonP.y * sunDir.y + moonP.z * sunDir.z) / moonLen;
 }
 
 describe('findAlignmentDay', () => {
-  it('finds an Io transit on the sun line (max possible for the 4.4° combined tilt)', () => {
+  it('finds an Io transit on the sun line (within the ~1.9° between the Sun and the equator)', () => {
     const day = findTransitDay('jupiter', 'Io', -30, 30, 0.25);
     expect(day).not.toBeNull();
-    // Axial tilt (3.1°) plus orbit tilt (1.3°) cap the alignment at cos(4.4°) ≈ 0.9970;
-    // the found day must be the argmax (well above the live transit gate).
-    expect(alignmentAt('jupiter', 'Io', day!)).toBeGreaterThan(0.997);
+    expect(alignmentAt('jupiter', 'Io', day!)).toBeGreaterThan(0.999);
   });
 
   it('finds a total lunar eclipse (moon opposite the sun)', () => {

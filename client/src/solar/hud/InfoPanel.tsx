@@ -74,7 +74,7 @@ export function InfoPanel() {
         <Row label="Radius" value={`${moon.radiusKm.toLocaleString()} km`} />
         <Row
           label="Distance"
-          value={`${moon.distancePlanetRadii.toFixed(1)} R\u00a0\u00b7\u00a0${(moon.distancePlanetRadii * parent.radiusKm).toLocaleString()} km`}
+          value={`${moon.distancePlanetRadii.toFixed(1)} R\u00a0\u00b7\u00a0${(moon.distancePlanetRadii * parent.radiusKm).toLocaleString(undefined, { maximumSignificantDigits: 3 })} km`}
         />
         <Row label="Orbit" value={`${moon.periodDays.toLocaleString()} days`} />
       </Panel>

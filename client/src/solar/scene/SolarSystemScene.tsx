@@ -1,6 +1,7 @@
 import { PerformanceMonitor } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Bloom, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
+import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import { useEffect } from 'react';
 import { DWARF_PLANETS, PLANETS } from '../bodies/jpl.ts';
 import { setMaxAnisotropy } from '../textures/anisotropy.ts';
@@ -68,14 +69,15 @@ function DebugExpose() {
 export function SolarSystemScene({ slow, onSlow }: { slow: boolean; onSlow: () => void }) {
   usePauseWhenHidden();
   useFrame((_, dt) => {
-    useTimeStore.getState().tick(dt);
+    // Capped: switching the frame loop off for a hidden tab can report one huge step.
+    useTimeStore.getState().tick(Math.min(dt, 0.1));
   });
 
   return (
     <>
       <MaxAnisotropy />
       <DebugExpose />
-      <ambientLight intensity={0.12} />
+      <ambientLight intensity={0.04} />
       <pointLight position={[0, 0, 0]} intensity={3} decay={0} />
 
       <Starfield />
@@ -104,7 +106,9 @@ export function SolarSystemScene({ slow, onSlow }: { slow: boolean; onSlow: () =
 
       <PerformanceMonitor bounds={() => [50, 60]} onDecline={onSlow} />
       <EffectComposer multisampling={slow ? 0 : 2}>
-        <Bloom mipmapBlur intensity={1.4} luminanceThreshold={0.85} luminanceSmoothing={0.2} />
+        <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.95} luminanceSmoothing={0.2} />
+        {/* Neutral leaves ordinary colors alone and rolls off only what is brighter than white. */}
+        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         <Saturation amount={1.15} />
         <Noise premultiply opacity={0.055} />
         <Vignette darkness={0.62} offset={0.28} />

@@ -16,7 +16,7 @@ export function MilkyWay() {
 
   return (
     <mesh rotation={[1.047, 2.4, 0]} renderOrder={-2}>
-      <sphereGeometry args={[320, 48, 32]} />
+      <sphereGeometry args={[320, 128, 96]} />
       <meshBasicMaterial
         map={texture}
         side={THREE.BackSide}
