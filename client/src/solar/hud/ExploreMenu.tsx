@@ -25,6 +25,7 @@ export function ExploreMenu() {
             onClick={() => {
               useTimeStore.setState({
                 days: moment.days,
+                moonDays: moment.days,
                 speed: moment.speed ?? 1,
                 mode: moment.paused ? 'paused' : 'simulated',
               });

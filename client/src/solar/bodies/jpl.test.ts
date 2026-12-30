@@ -46,7 +46,7 @@ describe('moonById', () => {
         expect(ref?.moon.name).toBe(moon.name);
       }
     }
-    expect(count).toBeGreaterThan(10);
+    expect(count).toBe(10);
     expect(seen.size).toBe(count);
   });
 

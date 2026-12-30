@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { eclipsedFraction, findAlignmentDay, findTransitDay } from './transits.ts';
+import { findAlignmentDay, findTransitDay } from './transits.ts';
 import { MOMENTS } from './presets.ts';
 import { HALLEY } from '../bodies/comets.ts';
 import { moonPositionAt } from './orbitMath.ts';
-import { sceneBody, sceneMoonSpec } from '../bodies/display.ts';
+import { sceneMoonSpec } from '../bodies/display.ts';
 import { bodyById, moonById, moonId, PLANETS } from '../bodies/jpl.ts';
 import { localSunDirection, subSolarLatitude } from './axialTilt.ts';
 
@@ -11,8 +11,7 @@ import { localSunDirection, subSolarLatitude } from './axialTilt.ts';
 function alignmentAt(parentId: string, moonName: string, t: number): number {
   const ref = moonById(moonId(parentId, moonName))!;
   const parent = ref.parent;
-  const planetScene = sceneBody(parent);
-  const moonScene = sceneMoonSpec(ref.moon, planetScene.radiusScene);
+  const moonScene = sceneMoonSpec(ref.moon, ref.parent);
   const sunDir = localSunDirection(parent, t);
   const moonP = moonPositionAt(ref.moon, moonScene.sceneDistance, t);
   const moonLen = Math.hypot(moonP.x, moonP.y, moonP.z);
@@ -46,28 +45,6 @@ describe('findAlignmentDay', () => {
     const a = findTransitDay('jupiter', 'Io', -30, 30, 0.25);
     const b = findTransitDay('jupiter', 'Io', -30, 30, 0.25);
     expect(a).toBe(b);
-  });
-});
-
-describe('eclipsedFraction', () => {
-  const sun = { x: 1, y: 0, z: 0 };
-
-  it('is dark behind the planet, half at the shadow edge, lit beside and in front', () => {
-    expect(eclipsedFraction({ x: -5, y: 0, z: 0 }, sun, 1, 0.1)).toBe(1);
-    expect(eclipsedFraction({ x: -5, y: 1, z: 0 }, sun, 1, 0.1)).toBeCloseTo(0.5, 9);
-    expect(eclipsedFraction({ x: -5, y: 1.2, z: 0 }, sun, 1, 0.1)).toBe(0);
-    expect(eclipsedFraction({ x: 5, y: 0, z: 0 }, sun, 1, 0.1)).toBe(0);
-  });
-
-  it('darkens Io half an orbit after its transit', () => {
-    const { parent, moon } = moonById('jupiter_io')!;
-    const { radiusScene } = sceneBody(parent);
-    const io = sceneMoonSpec(moon, radiusScene);
-    const day = findTransitDay('jupiter', 'Io', -30, 30, 0.25)! + io.periodDays / 2;
-    const at = moonPositionAt(io, io.sceneDistance, day);
-    expect(eclipsedFraction(at, localSunDirection(parent, day), radiusScene, io.sceneRadius)).toBe(
-      1,
-    );
   });
 });
 

@@ -3,7 +3,7 @@ export type BodyKind = 'star' | 'planet' | 'dwarf';
 export interface MoonSpec {
   name: string;
   radiusKm: number;
-  /** Mean distance from planet center, in planet radii */
+  /** Real mean distance from the planet's center, in mean planet radii (BodySpec.radiusKm) */
   distancePlanetRadii: number;
   /** Sidereal orbital period, days */
   periodDays: number;
@@ -150,10 +150,7 @@ export const PLANETS: BodySpec[] = [
     gravity: '3.71 m/s²',
     moonsCount: 2,
     fact: 'Home to Olympus Mons, the tallest volcano in the Solar System at 21.9 km \u2014 nearly 3\u00d7 Everest.',
-    moons: [
-      { name: 'Phobos', radiusKm: 11.3, distancePlanetRadii: 2.76, periodDays: 0.319 },
-      { name: 'Deimos', radiusKm: 6.2, distancePlanetRadii: 6.92, periodDays: 1.263 },
-    ],
+    moons: [],
   },
   {
     id: 'jupiter',
@@ -171,10 +168,10 @@ export const PLANETS: BodySpec[] = [
     moonsCount: 95,
     fact: '2.5\u00d7 the mass of all other planets combined; the Great Red Spot is a storm wider than Earth.',
     moons: [
-      { name: 'Io', radiusKm: 1_821.6, distancePlanetRadii: 5.9, periodDays: 1.769 },
-      { name: 'Europa', radiusKm: 1_560.8, distancePlanetRadii: 9.4, periodDays: 3.551 },
-      { name: 'Ganymede', radiusKm: 2_634.1, distancePlanetRadii: 15.0, periodDays: 7.155 },
-      { name: 'Callisto', radiusKm: 2_410.3, distancePlanetRadii: 26.3, periodDays: 16.689 },
+      { name: 'Io', radiusKm: 1_821.6, distancePlanetRadii: 6.03, periodDays: 1.769 },
+      { name: 'Europa', radiusKm: 1_560.8, distancePlanetRadii: 9.6, periodDays: 3.551 },
+      { name: 'Ganymede', radiusKm: 2_634.1, distancePlanetRadii: 15.31, periodDays: 7.155 },
+      { name: 'Callisto', radiusKm: 2_410.3, distancePlanetRadii: 26.93, periodDays: 16.689 },
     ],
   },
   {
@@ -193,8 +190,8 @@ export const PLANETS: BodySpec[] = [
     moonsCount: 146,
     fact: 'Its rings span 280,000 km yet average only ~10 m thick \u2014 95% water ice.',
     moons: [
-      { name: 'Titan', radiusKm: 2_574.7, distancePlanetRadii: 20.3, periodDays: 15.945 },
-      { name: 'Enceladus', radiusKm: 252.1, distancePlanetRadii: 3.95, periodDays: 1.37 },
+      { name: 'Titan', radiusKm: 2_574.7, distancePlanetRadii: 20.98, periodDays: 15.945 },
+      { name: 'Enceladus', radiusKm: 252.1, distancePlanetRadii: 4.09, periodDays: 1.37 },
     ],
     ring: { innerKm: 66_900, outerKm: 140_220, tiltDeg: 0 },
   },
@@ -235,7 +232,7 @@ export const PLANETS: BodySpec[] = [
       {
         name: 'Triton',
         radiusKm: 1_353.4,
-        distancePlanetRadii: 14.3,
+        distancePlanetRadii: 14.41,
         periodDays: 5.877,
         retrograde: true,
       },
@@ -276,7 +273,7 @@ export const DWARF_PLANETS: BodySpec[] = [
     gravity: '0.62 m/s²',
     moonsCount: 5,
     fact: 'Its orbit crosses Neptune\u2019s \u2014 a 2:3 resonance keeps them from colliding; heart-shaped Sputnik Planitia is nitrogen ice.',
-    moons: [{ name: 'Charon', radiusKm: 606, distancePlanetRadii: 16.6, periodDays: 6.387 }],
+    moons: [{ name: 'Charon', radiusKm: 606, distancePlanetRadii: 16.49, periodDays: 6.387 }],
   },
   {
     id: 'eris',
@@ -293,7 +290,7 @@ export const DWARF_PLANETS: BodySpec[] = [
     gravity: '0.82 m/s²',
     moonsCount: 1,
     fact: 'Its discovery in 2005 triggered Pluto\u2019s reclassification; one orbit takes 558 Earth years.',
-    moons: [{ name: 'Dysnomia', radiusKm: 350, distancePlanetRadii: 37, periodDays: 15.77 }],
+    moons: [],
   },
 ];
 

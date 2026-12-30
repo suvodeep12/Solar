@@ -13,15 +13,24 @@ import saturn from '../../assets/textures/2k_saturn.jpg';
 import uranus from '../../assets/textures/2k_uranus.jpg';
 import neptune from '../../assets/textures/2k_neptune.jpg';
 import moon from '../../assets/textures/2k_moon.jpg';
+import io from '../../assets/textures/2k_io.jpg';
+import europa from '../../assets/textures/2k_europa.jpg';
+import ganymede from '../../assets/textures/2k_ganymede.jpg';
+import callisto from '../../assets/textures/2k_callisto.jpg';
+import titan from '../../assets/textures/2k_titan.jpg';
+import enceladus from '../../assets/textures/2k_enceladus.jpg';
+import triton from '../../assets/textures/2k_triton.jpg';
+import charon from '../../assets/textures/2k_charon.jpg';
 import saturnRing from '../../assets/textures/saturn_ring_alpha.png';
 import earthClouds from '../../assets/textures/2k_earth_clouds.jpg';
 import earthNight from '../../assets/textures/2k_earth_nightmap.jpg';
 
 /**
  * Vendored texture maps — served same-origin, no CORS. Planet spheres: Solar
- * System Scope 2k photos (CC BY 4.0). Saturn rings: Grant Hutchison's 4k
+ * System Scope 2k photos (CC BY 4.0). Moons but ours: USGS and NASA/JPL mosaics,
+ * shrunk, and tinted where the original is gray. Saturn rings: Grant Hutchison's 4k
  * Celestia ring map (public domain), since solarsystemscope.com blocks the
- * ring file. Bodies without a photo (pluto, ceres, small moons) fall back to
+ * ring file. Bodies without a photo (pluto, ceres, eris, titania) fall back to
  * procedural textures.
  */
 const TEXTURE_URLS: Record<string, string> = {
@@ -35,6 +44,14 @@ const TEXTURE_URLS: Record<string, string> = {
   uranus,
   neptune,
   moon,
+  io,
+  europa,
+  ganymede,
+  callisto,
+  titan,
+  enceladus,
+  triton,
+  charon,
   saturn_ring: saturnRing,
   earth_clouds: earthClouds,
   earth_night: earthNight,
@@ -115,9 +132,17 @@ export function useNasaTexture(id: string, enabled: boolean): THREE.Texture | un
   return data;
 }
 
+/** A one-pixel texture, for bodies whose real one is not ready. */
+function plainTexture(r: number, g: number, b: number, a: number): THREE.DataTexture {
+  const texture = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1);
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /** Dark stand-in while a photo loads. Clear, so it also works for clouds and rings. */
-const PENDING = new THREE.DataTexture(new Uint8Array([20, 20, 24, 0]), 1, 1);
-PENDING.needsUpdate = true;
+const PENDING = plainTexture(20, 20, 24, 0);
+/** From other planets a moon is a gray dot a few pixels wide. */
+const DISTANT_MOON = plainTexture(120, 118, 115, 255);
 
 /**
  * The texture to draw for a body in the current texture mode. Procedural maps
@@ -138,5 +163,21 @@ export function useBodyTexture(id: string): THREE.Texture {
     if (data) return data;
     if (isPending) return PENDING;
   }
+  return proceduralTexture(id);
+}
+
+/** A moon's surface, loaded or painted on the first visit to its planet so startup stays fast. */
+export function useMoonTexture(id: string, visited: boolean): THREE.Texture {
+  const nasa = useUiStore((s) => s.textureMode) === 'nasa';
+  const hasPhoto = id in TEXTURE_URLS;
+  const { data, isPending } = useQuery({
+    queryKey: ['nasa-texture', id],
+    queryFn: () => fetchNasaTexture(id),
+    enabled: nasa && hasPhoto && visited,
+    staleTime: Infinity,
+    retry: 0,
+  });
+  if (nasa && data) return data;
+  if (!visited || (nasa && hasPhoto && isPending)) return DISTANT_MOON;
   return proceduralTexture(id);
 }

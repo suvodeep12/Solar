@@ -47,8 +47,11 @@ export function Sun() {
     const distance = camera.position.length();
     const group = groupRef.current;
     if (group) {
-      const scale = sunScaleFor(distance, selectedId, intro !== 'done');
-      group.scale.setScalar(THREE.MathUtils.damp(group.scale.x, scale, 5, dt));
+      const current = group.scale.x;
+      const scale = sunScaleFor(current, distance, selectedId, intro !== 'done');
+      // A speed limit, not damping: damping lags the camera, then swells once it stops.
+      const step = 1.5 * dt;
+      group.scale.setScalar(THREE.MathUtils.clamp(scale, current - step, current + step));
     }
     const glare = 1 - THREE.MathUtils.smoothstep(group?.scale.x ?? 1, 0.45, 1);
     for (const material of [surfaceRef.current, coronaRef.current]) {

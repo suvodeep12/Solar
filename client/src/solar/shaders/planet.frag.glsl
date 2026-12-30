@@ -8,6 +8,8 @@ uniform float uRelief;
 uniform float uLimb;
 /** How much color drains out near the day/night line. */
 uniform float uDuskGray;
+/** Light still reaching ground in full shadow: a planet's air bends red light onto its moon. */
+uniform vec3 uShadowGlow;
 uniform sampler2D uRingMap;
 /** Ring inner and outer edge in planet radii, and opacity. Outer 0 = no rings. */
 uniform vec3 uRing;
@@ -68,7 +70,9 @@ void main() {
     ? max(dot(reliefNormal(n, pole), sun), 0.0) * smoothstep(-0.02, 0.1, mu)
     : smoothstep(-0.06, 0.12, mu) * max(mu + 0.03, 0.0);
   light *= mix(1.0, pow(max(dot(n, view), 0.0), 0.55), uLimb);
-  light *= pastMoons(n, sun);
+  float left = pastMoons(n, sun);
+  vec3 glow = uShadowGlow * light * (1.0 - left);
+  light *= left;
 
   float night = 0.004;
   float dim = 0.0;
@@ -83,5 +87,5 @@ void main() {
   dim = max(dim, uDuskGray * (1.0 - smoothstep(0.0, 0.3, light)));
   // Dim light washes color out; without this a yellow planet's shadows turn olive.
   vec3 faint = mix(ground, gray(ground) * vec3(0.92, 0.95, 1.1), 0.75);
-  gl_FragColor = vec4(mix(ground, faint, dim) * light + faint * night, 1.0);
+  gl_FragColor = vec4(mix(ground, faint, dim) * light + ground * glow + faint * night, 1.0);
 }

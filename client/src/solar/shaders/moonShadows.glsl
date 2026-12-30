@@ -1,4 +1,5 @@
-/** Moons in planet radii from the planet's center; w is the moon's radius, 0 = no moon. */
+/** Whatever can block the Sun, measured in this body's radii from its center: a planet's moons,
+ *  or a moon's planet. w is the blocker's radius, 0 = none. */
 uniform vec4 uMoons[4];
 
 /** Sunlight left at surface point n after the moons' shadows. Soft edges, round as the Sun sees them. */

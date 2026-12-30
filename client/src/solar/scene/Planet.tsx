@@ -12,15 +12,14 @@ import {
   moonPositionAt,
   visibleSpinStep,
 } from '../simulation/orbitMath.ts';
-import { localSunDirection, tiltAngleRad, tiltedPosition } from '../simulation/axialTilt.ts';
-import { eclipsedFraction } from '../simulation/transits.ts';
+import { tiltAngleRad, tiltedPosition } from '../simulation/axialTilt.ts';
 import { useTimeStore } from '../simulation/timeStore.ts';
 import { useUiStore } from '../simulation/uiStore.ts';
-import { useBodyTexture, useNasaTexture } from '../textures/nasa.ts';
+import { useBodyTexture, useMoonTexture, useNasaTexture } from '../textures/nasa.ts';
 import { Atmosphere, type AtmosphereProps } from './effects/Atmosphere.tsx';
 import { EarthMaterial } from './EarthMaterial.tsx';
 import { RingMaterial, SurfaceMaterial, type Ring } from './PlanetMaterials.tsx';
-import { applyLabelOpacity, introReveal, labelOpacity } from './focus.ts';
+import { applyLabelOpacity, introReveal, isBehind, labelOpacity, visitedSystem } from './focus.ts';
 
 const TAU = Math.PI * 2;
 
@@ -29,14 +28,16 @@ const EARTH_START_SPIN = -1.3;
 
 /** Scratch vector for world-position reads inside useFrame (no per-frame alloc) */
 const WORLD_POS = new THREE.Vector3();
+const PLANET_POS = new THREE.Vector3();
 
-/** Air per body: Earth clear and blue, Venus thick, Mars dusty with its real blue dusk. */
+/** Air per planet or moon: Earth clear and blue, Venus thick, Mars dusty with its real blue dusk. */
 const ATMOSPHERES: Record<string, Omit<AtmosphereProps, 'radius'>> = {
   earth: { color: '#3f8cff', duskColor: '#ffa866', intensity: 0.95, height: 0.012 },
   venus: { color: '#ffe0b0', duskColor: '#ff9a4a', intensity: 0.7, height: 0.014 },
   mars: { color: '#d9a07a', duskColor: '#7fa8d8', intensity: 0.4, height: 0.012 },
   jupiter: { color: '#e8c9a4', duskColor: '#c98a5a', intensity: 0.22, height: 0.006 },
   saturn: { color: '#f2d9a2', duskColor: '#c99a5c', intensity: 0.28, height: 0.007 },
+  saturn_titan: { color: '#e8a050', duskColor: '#d87838', intensity: 0.7, height: 0.03 },
   uranus: { color: '#b4f0f2', duskColor: '#6fb6d6', intensity: 0.4, height: 0.009 },
   neptune: { color: '#8fb8ff', duskColor: '#4f7fe0', intensity: 0.45, height: 0.009 },
   pluto: { color: '#7fb0f0', duskColor: '#5f8fe0', intensity: 0.22, height: 0.012 }, // real blue haze
@@ -57,31 +58,43 @@ function Moon({
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
   const labelRef = useRef<HTMLDivElement>(null);
-  const texture = useBodyTexture('moon');
+  const visited = useUiStore((s) => visitedSystem(s.selectedId) === parent.id);
+  const texture = useMoonTexture(moon.name.toLowerCase(), visited);
   const id = moonId(parent.id, moon.name);
+  const atmosphere = ATMOSPHERES[id];
 
-  useFrame(({ camera }) => {
-    const days = useTimeStore.getState().days;
-    const pos = moonPositionAt(moon, moon.sceneDistance, days);
+  useFrame(({ camera, size }) => {
+    const { moonDays } = useTimeStore.getState();
+    const pos = moonPositionAt(moon, moon.sceneDistance, moonDays);
     groupRef.current?.position.set(pos.x, pos.y, pos.z);
+    const at = tiltedPosition(pos, parent.axialTiltDeg);
     if (meshRef.current) {
-      // Tidally locked: spin with the orbit, backwards for retrograde moons.
-      meshRef.current.rotation.y = ((moon.retrograde ? -1 : 1) * days * TAU) / moon.periodDays;
+      // Tidally locked: spin with the orbit, backwards for retrograde moons. The half turn
+      // points the middle of the map (longitude 0) at the planet.
+      meshRef.current.rotation.y =
+        Math.PI + ((moon.retrograde ? -1 : 1) * moonDays * TAU) / moon.periodDays;
+      // The planet is the one thing that can put a moon in shadow.
+      const r = moon.sceneRadius;
+      const { uMoons } = (meshRef.current.material as THREE.ShaderMaterial).uniforms;
+      uMoons.value[0].set(-at.x / r, -at.y / r, -at.z / r, planetRadius / r);
     }
 
-    // This component lives inside the tilt group, so everything here is in that frame.
-    const sun = localSunDirection(parent, days);
-    const material = meshRef.current?.material as THREE.MeshStandardMaterial | undefined;
-    material?.color.setScalar(1 - 0.8 * eclipsedFraction(pos, sun, planetRadius, moon.sceneRadius));
     const label = labelRef.current;
     if (label) {
       groupRef.current?.getWorldPosition(WORLD_POS);
+      PLANET_POS.set(WORLD_POS.x - at.x, WORLD_POS.y - at.y, WORLD_POS.z - at.z);
       const d = camera.position.distanceTo(WORLD_POS);
       const selected = useUiStore.getState().selectedId;
+      const hidden = isBehind(WORLD_POS, camera.position, PLANET_POS, planetRadius);
       applyLabelOpacity(
         label,
-        labelOpacity(id, parent.id, selected, d) * introReveal(camera.position.length()),
+        hidden
+          ? 0
+          : labelOpacity(id, parent.id, selected, d) * introReveal(camera.position.length()),
       );
+      // Below the moon, not on it: its radius on screen (50 degree view) plus a gap.
+      const below = (moon.sceneRadius / d) * size.height * 1.07 + 14;
+      label.style.transform = `translateY(${below}px)`;
     }
   });
 
@@ -106,9 +119,10 @@ function Moon({
           document.body.style.cursor = 'auto';
         }}
       >
-        <sphereGeometry args={[moon.sceneRadius, 32, 24]} />
-        <meshStandardMaterial map={texture} roughness={1} />
+        <sphereGeometry args={[moon.sceneRadius, 64, 48]} />
+        <SurfaceMaterial id={id} map={texture} />
       </mesh>
+      {atmosphere && <Atmosphere radius={moon.sceneRadius} {...atmosphere} />}
       <mesh
         onClick={(e) => {
           e.stopPropagation();
@@ -126,7 +140,7 @@ function Moon({
           document.body.style.cursor = 'auto';
         }}
       >
-        <sphereGeometry args={[Math.max(0.15, moon.sceneRadius * 3), 16, 12]} />
+        <sphereGeometry args={[moon.sceneRadius * 3, 16, 12]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       <Html center zIndexRange={[40, 0]} className="pointer-events-none">
@@ -152,6 +166,7 @@ export const Planet = memo(function Planet({ spec }: { spec: BodySpec }) {
   const lastDays = useRef(0);
   const labelRef = useRef<HTMLDivElement>(null);
   const textureMode = useUiStore((s) => s.textureMode);
+  const visited = useUiStore((s) => visitedSystem(s.selectedId) === spec.id);
   const texture = useBodyTexture(spec.id);
   const ringMap = useBodyTexture(spec.ring?.texture ?? 'saturn_ring');
   const cloudMap = useBodyTexture('earth_clouds');
@@ -173,7 +188,7 @@ export const Planet = memo(function Planet({ spec }: { spec: BodySpec }) {
   );
 
   useFrame(({ camera }, dt) => {
-    const days = useTimeStore.getState().days;
+    const { days, moonDays } = useTimeStore.getState();
     const pos = bodyPositionAt(spec, days);
     const group = groupRef.current;
     if (group) {
@@ -186,7 +201,7 @@ export const Planet = memo(function Planet({ spec }: { spec: BodySpec }) {
         const { uMoons } = (meshRef.current.material as THREE.ShaderMaterial).uniforms;
         scene.moons.forEach((moon, i) => {
           const at = tiltedPosition(
-            moonPositionAt(moon, moon.distancePlanetRadii, days),
+            moonPositionAt(moon, moon.sceneDistance / scene.radiusScene, moonDays),
             spec.axialTiltDeg,
           );
           uMoons.value[i].set(at.x, at.y, at.z, moon.sceneRadius / scene.radiusScene);
@@ -206,26 +221,29 @@ export const Planet = memo(function Planet({ spec }: { spec: BodySpec }) {
 
   return (
     <group ref={groupRef}>
-      <mesh
-        onClick={(e) => {
-          e.stopPropagation();
-          useUiStore.getState().select(spec.id);
-        }}
-        onDoubleClick={(e) => {
-          e.stopPropagation();
-          useUiStore.getState().select(spec.id);
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = 'auto';
-        }}
-      >
-        <sphereGeometry args={[Math.max(0.3, scene.radiusScene * 2), 16, 12]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
+      {/* A bigger target for clicks from afar. Up close it would cover the moons. */}
+      {!visited && (
+        <mesh
+          onClick={(e) => {
+            e.stopPropagation();
+            useUiStore.getState().select(spec.id);
+          }}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            useUiStore.getState().select(spec.id);
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = 'auto';
+          }}
+        >
+          <sphereGeometry args={[Math.max(0.3, scene.radiusScene * 2), 16, 12]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      )}
 
       {/* Tilted body frame: the rotation axis, clouds, rings, and moon
           orbits all share the body's equatorial plane. */}

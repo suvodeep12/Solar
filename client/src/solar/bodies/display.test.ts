@@ -36,10 +36,27 @@ describe('display scaling', () => {
     expect(saturn.ringOuterScene!).toBeGreaterThan(saturn.ringInnerScene!);
   });
 
-  it('gives moons a visible radius with a sane orbit', () => {
-    const earth = sceneBody(PLANETS.find((p) => p.id === 'earth')!);
-    const moon = earth.moons[0];
-    expect(moon.sceneRadius).toBeGreaterThan(0.01);
-    expect(moon.sceneDistance).toBeGreaterThan(earth.radiusScene);
+  it('keeps every moon outside its planet and rings, and clear of the next planet', () => {
+    for (const spec of [...PLANETS, ...DWARF_PLANETS]) {
+      const { moons, radiusScene, ringOuterScene, distanceScene } = sceneBody(spec);
+      for (const moon of moons) {
+        const reach = moon.sceneDistance + moon.sceneRadius;
+        expect(moon.sceneDistance - moon.sceneRadius).toBeGreaterThan(
+          ringOuterScene ?? radiusScene,
+        );
+        for (const other of [...PLANETS, ...DWARF_PLANETS]) {
+          if (other === spec) continue;
+          expect(reach).toBeLessThan(Math.abs(sceneBody(other).distanceScene - distanceScene));
+        }
+      }
+    }
+  });
+
+  it('keeps moons in their real order of distance and size', () => {
+    const jupiter = sceneBody(PLANETS.find((p) => p.id === 'jupiter')!);
+    const names = (by: 'sceneDistance' | 'sceneRadius') =>
+      [...jupiter.moons].sort((a, b) => a[by] - b[by]).map((m) => m.name);
+    expect(names('sceneDistance')).toEqual(['Io', 'Europa', 'Ganymede', 'Callisto']);
+    expect(names('sceneRadius')).toEqual(['Europa', 'Io', 'Callisto', 'Ganymede']);
   });
 });

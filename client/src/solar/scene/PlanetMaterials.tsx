@@ -18,6 +18,8 @@ interface Surface {
   limb?: number;
   /** 0..1 color lost near the day/night line; Saturn's yellow turns olive there without it */
   duskGray?: number;
+  /** Color of the light left in full shadow; none if absent */
+  shadowGlow?: string;
 }
 
 const DEFAULT_SURFACE: Surface = { gain: 1.2, relief: 0.004 };
@@ -25,6 +27,7 @@ const DEFAULT_SURFACE: Surface = { gain: 1.2, relief: 0.004 };
 const SURFACES: Record<string, Surface> = {
   mercury: { gain: 1.5, relief: 0.006 },
   venus: { gain: 1.1, limb: 0.5 },
+  earth_moon: { gain: 1.2, relief: 0.004, shadowGlow: '#c8552a' }, // copper in a lunar eclipse
   mars: { gain: 1.4, relief: 0.004, saturation: 0.75 },
   jupiter: { gain: 1.15, limb: 0.6 },
   saturn: { gain: 1.25, limb: 0.6, duskGray: 1 },
@@ -44,15 +47,16 @@ export interface Ring {
 const ringVector = (ring: Ring | null) =>
   ring ? new THREE.Vector3(ring.inner, ring.outer, ring.opacity) : new THREE.Vector3();
 
-/** Sunlit surface of every planet but Earth, with the shadows its rings and moons cast on it. */
+/** Sunlit surface of every moon and every planet but Earth, with the shadows that rings, moons
+ *  or (on a moon) its planet cast on it. */
 export function SurfaceMaterial({
   id,
   map,
-  ring,
+  ring = null,
 }: {
   id: string;
   map: THREE.Texture;
-  ring: Ring | null;
+  ring?: Ring | null;
 }) {
   const uniforms = useMemo(() => {
     const surface = SURFACES[id] ?? DEFAULT_SURFACE;
@@ -63,6 +67,7 @@ export function SurfaceMaterial({
       uRelief: { value: surface.relief ?? 0 },
       uLimb: { value: surface.limb ?? 0 },
       uDuskGray: { value: surface.duskGray ?? 0 },
+      uShadowGlow: { value: new THREE.Color(surface.shadowGlow ?? '#000') },
       uMoons: { value: noMoons() },
       uRingMap: { value: ring?.map ?? null },
       uRing: { value: ringVector(ring) },

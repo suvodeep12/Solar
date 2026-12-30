@@ -354,6 +354,46 @@ function cloudsTexture(seed: number): THREE.CanvasTexture {
   return canvasTexture(canvas);
 }
 
+/** Darkest and brightest ground of each moon. */
+const ICY_COLORS: Record<string, [Rgb, Rgb]> = {
+  io: [
+    [150, 92, 36],
+    [244, 226, 132],
+  ],
+  europa: [
+    [146, 104, 74],
+    [236, 229, 216],
+  ],
+  ganymede: [
+    [86, 78, 70],
+    [190, 182, 172],
+  ],
+  callisto: [
+    [56, 48, 41],
+    [150, 138, 122],
+  ],
+  titan: [
+    [178, 112, 46],
+    [226, 162, 84],
+  ],
+  titania: [
+    [112, 105, 100],
+    [188, 180, 173],
+  ],
+  triton: [
+    [168, 150, 144],
+    [236, 223, 216],
+  ],
+  charon: [
+    [104, 97, 93],
+    [166, 159, 153],
+  ],
+};
+const ERIS_COLORS: [Rgb, Rgb] = [
+  [158, 162, 170],
+  [240, 242, 246],
+];
+
 const cache = new Map<string, THREE.CanvasTexture>();
 
 /** Deterministic procedural texture per body id, cached for the app lifetime. */
@@ -391,9 +431,6 @@ export function proceduralTexture(id: string): THREE.CanvasTexture {
       texture = rockyTexture(seed, [125, 115, 105], [150, 140, 130]);
       break;
     case 'moon':
-    case 'phobos':
-    case 'deimos':
-    case 'charon':
       texture = rockyTexture(seed, [135, 130, 125], [150, 145, 140]);
       break;
     case 'saturn_ring':
@@ -412,7 +449,7 @@ export function proceduralTexture(id: string): THREE.CanvasTexture {
       texture = icyTexture(seed, [84, 62, 50], [232, 216, 196]);
       break;
     default:
-      texture = icyTexture(seed, [158, 162, 170], [240, 242, 246]);
+      texture = icyTexture(seed, ...(ICY_COLORS[id] ?? ERIS_COLORS));
   }
   cache.set(id, texture);
   return texture;

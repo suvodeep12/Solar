@@ -6,10 +6,11 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { bodyById, moonById, PLANETS } from '../bodies/jpl.ts';
 import { sceneBody, sceneMoonSpec, sunRadiusScene } from '../bodies/display.ts';
 import { AU_UNIT, bodyPositionAt, moonPositionAt } from '../simulation/orbitMath.ts';
-import { tiltAxis, tiltedPosition } from '../simulation/axialTilt.ts';
-import { useTimeStore } from '../simulation/timeStore.ts';
+import { tiltedPosition } from '../simulation/axialTilt.ts';
+import { useTimeStore, type TimeState } from '../simulation/timeStore.ts';
 import { useUiStore, type ViewId } from '../simulation/uiStore.ts';
 import { INTRO_SECONDS, introPose, turnToward } from './introShot.ts';
+import { landingDirection } from './landing.ts';
 import { GALACTIC_CENTER_DIR, GALACTIC_NORMAL } from './sky/galactic.ts';
 
 const FLY_DURATION = 2;
@@ -18,11 +19,11 @@ const OVERVIEW_POSITION = new THREE.Vector3(13, 3.4, 5.5);
 const OVERVIEW_DIST = OVERVIEW_POSITION.length();
 /** Camera distance in body radii: the disc fills ~60% of the screen height. */
 const CLOSE_UP_RADII = 3.7;
-/** Sine of the camera's height above a ring plane. */
-const RING_VIEW_HEIGHT = 0.34;
 /** Ringed planets need room for the rings; moons keep some sky around them. */
 const RINGED_RADII = 5.6;
 const MOON_RADII = 6;
+/** Closer than this, the near plane (0.02) would cut into the smallest moons. */
+const MIN_VIEW_DISTANCE = 0.033;
 /** Where the sun sits in a close-up: this far round from the camera, so the
  *  day/night line crosses the disc. */
 const SUN_SIDE_ANGLE = 1;
@@ -74,38 +75,11 @@ const _dir = new THREE.Vector3();
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-/** Direction from a body to a camera that sees it lit from the side, on the
- *  side nearer to where the camera already is. */
-function sideLitDirection(
-  body: THREE.Vector3,
-  camera: THREE.Vector3,
-  sunAngle: number,
-  ringedTiltDeg?: number,
-): THREE.Vector3 {
-  const sun = body.clone().negate().normalize();
-  const side = new THREE.Vector3(0, 1, 0).cross(sun).normalize();
-  if (_delta.copy(camera).sub(body).dot(side) < 0) side.negate();
-  const sunward = sun.clone();
-  const direction = sun
-    .multiplyScalar(Math.cos(sunAngle))
-    .addScaledVector(side, Math.sin(sunAngle))
-    .setY(sun.y + 0.22)
-    .normalize();
-  if (ringedTiltDeg !== undefined) {
-    // Look down on the sunlit face of the rings instead of along their edge.
-    const axis = tiltAxis(ringedTiltDeg);
-    const pole = new THREE.Vector3(axis.x, axis.y, axis.z);
-    const height = pole.dot(sunward) < 0 ? -RING_VIEW_HEIGHT : RING_VIEW_HEIGHT;
-    direction.addScaledVector(pole, height - direction.dot(pole)).normalize();
-  }
-  return direction;
-}
-
 /** World position (written into `out`) + viewing distance for any selectable
  *  target (star, planet/dwarf, or moon — moons live in the parent's tilted frame). */
 function resolveTarget(
   id: string,
-  days: number,
+  { days, moonDays }: Pick<TimeState, 'days' | 'moonDays'>,
   out: THREE.Vector3,
 ): { pos: THREE.Vector3; dist: number; kind: TargetKind } | null {
   const body = bodyById(id);
@@ -125,10 +99,9 @@ function resolveTarget(
   }
   const ref = moonById(id);
   if (!ref) return null;
-  const planetScene = sceneBody(ref.parent);
-  const moonScene = sceneMoonSpec(ref.moon, planetScene.radiusScene);
+  const moonScene = sceneMoonSpec(ref.moon, ref.parent);
   const planetP = bodyPositionAt(ref.parent, days);
-  const local = moonPositionAt(ref.moon, moonScene.sceneDistance, days);
+  const local = moonPositionAt(ref.moon, moonScene.sceneDistance, moonDays);
   const offset = tiltedPosition(local, ref.parent.axialTiltDeg);
   out.set(
     planetP.x * AU_UNIT + offset.x,
@@ -200,7 +173,7 @@ export function CameraRig() {
     }
     // A selection is fresh intent: cancel any view flight.
     viewFly.current = null;
-    const target = resolveTarget(selectedId, useTimeStore.getState().days, _pos);
+    const target = resolveTarget(selectedId, useTimeStore.getState(), _pos);
     if (!target) return;
     f.pos.copy(target.pos);
     f.targetDist = target.dist;
@@ -211,16 +184,20 @@ export function CameraRig() {
     const fromDist = Math.max(fromDir.length(), 1e-3);
     fromDir.normalize();
     const body = bodyById(selectedId);
-    const ringedTilt = body && body.kind !== 'star' && body.ring ? body.axialTiltDeg : undefined;
+    const planet = body && body.kind !== 'star' ? body : null;
     const sunAngle = SUN_ANGLES[selectedId] ?? SUN_SIDE_ANGLE;
     // Narrow windows are limited by width, so step back to keep the disc in frame.
     const aspect = camera instanceof THREE.PerspectiveCamera ? camera.aspect : 1;
+    const toDist = f.targetDist / Math.min(1, aspect);
+    const { moonDays } = useTimeStore.getState();
     f.fly = {
       fromDist,
-      toDist: f.targetDist / Math.min(1, aspect),
+      toDist,
       fromDir,
       toDir:
-        target.kind === 'star' ? fromDir : sideLitDirection(f.pos, fromPos, sunAngle, ringedTilt),
+        target.kind === 'star'
+          ? fromDir
+          : landingDirection(f.pos, fromPos, sunAngle, toDist, aspect, planet, moonDays),
       t0: performance.now() / 1000,
     };
   }, [selectedId, focusTick]);
@@ -240,7 +217,7 @@ export function CameraRig() {
     if (state !== 'done') {
       // Clamped so a slow first frame cannot skip part of the shot.
       if (state === 'playing') introTime.current += Math.min(dt, 0.05);
-      resolveTarget('earth', useTimeStore.getState().days, _pos);
+      resolveTarget('earth', useTimeStore.getState(), _pos);
       introPose(
         introTime.current,
         _pos,
@@ -275,7 +252,7 @@ export function CameraRig() {
     }
 
     const target =
-      selectedId !== null ? resolveTarget(selectedId, useTimeStore.getState().days, _pos) : null;
+      selectedId !== null ? resolveTarget(selectedId, useTimeStore.getState(), _pos) : null;
     if (target) f.pos.copy(target.pos);
     if (f.fly) turnToward(camera.up, _north, 1 - Math.exp(-dt * 4));
 
@@ -317,8 +294,10 @@ export function CameraRig() {
   });
 
   // Close enough to fill the screen, never inside the body.
-  const subject = selectedId ? resolveTarget(selectedId, 0, new THREE.Vector3()) : null;
-  const minDistance = subject ? subject.dist * 0.4 : 1.2;
+  const subject = selectedId
+    ? resolveTarget(selectedId, { days: 0, moonDays: 0 }, new THREE.Vector3())
+    : null;
+  const minDistance = subject ? Math.max(subject.dist * 0.4, MIN_VIEW_DISTANCE) : 1.2;
 
   return (
     <OrbitControls

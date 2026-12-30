@@ -121,6 +121,10 @@ body,
   justify-content: space-between;
 }
 
+.hud-menu > .hud-moon {
+  padding-left: 28px;
+}
+
 .hud-heading {
   padding: 12px 10px 4px;
   font-size: 13px;

@@ -7,8 +7,8 @@ import { AU_UNIT } from '../simulation/orbitMath.ts';
  */
 const KM_UNIT = 7e-6;
 const MIN_RADIUS = 0.06;
-/** Moons below this radius are invisible; floor them instead. */
-const MIN_MOON_RADIUS = 0.015;
+/** Added to a moon's true size (in planet radii) so the smallest still show. */
+const MOON_SIZE_BOOST = 0.035;
 
 export interface SceneMoonSpec extends MoonSpec {
   sceneRadius: number;
@@ -26,17 +26,26 @@ export interface SceneBodySpec {
   moons: SceneMoonSpec[];
 }
 
-export function sceneMoonSpec(moon: MoonSpec, planetRadiusScene: number): SceneMoonSpec {
-  const ratio = Math.min(0.08, Math.max(0.03, moon.radiusKm / 3_400));
+function planetRadiusScene(spec: BodySpec): number {
+  return Math.max(MIN_RADIUS, spec.radiusKm * KM_UNIT);
+}
+
+/**
+ * Planets are drawn hundreds of times too big for the space between them, so
+ * true moon distances would reach past other planets. The logarithm keeps the
+ * moons' order while pulling every orbit to within about 8 planet radii.
+ */
+export function sceneMoonSpec(moon: MoonSpec, planet: BodySpec): SceneMoonSpec {
+  const planetRadius = planetRadiusScene(planet);
   return {
     ...moon,
-    sceneRadius: Math.max(MIN_MOON_RADIUS, planetRadiusScene * ratio),
-    sceneDistance: planetRadiusScene * moon.distancePlanetRadii,
+    sceneRadius: planetRadius * (moon.radiusKm / planet.radiusKm + MOON_SIZE_BOOST),
+    sceneDistance: planetRadius * (1.5 + 1.6 * Math.log(moon.distancePlanetRadii)),
   };
 }
 
 export function sceneBody(spec: BodySpec): SceneBodySpec {
-  const radiusScene = Math.max(MIN_RADIUS, spec.radiusKm * KM_UNIT);
+  const radiusScene = planetRadiusScene(spec);
   return {
     id: spec.id,
     name: spec.name,
@@ -45,7 +54,7 @@ export function sceneBody(spec: BodySpec): SceneBodySpec {
     radiusScene,
     ringInnerScene: spec.ring ? (spec.ring.innerKm / spec.radiusKm) * radiusScene : undefined,
     ringOuterScene: spec.ring ? (spec.ring.outerKm / spec.radiusKm) * radiusScene : undefined,
-    moons: spec.moons.map((m) => sceneMoonSpec(m, radiusScene)),
+    moons: spec.moons.map((m) => sceneMoonSpec(m, spec)),
   };
 }
 

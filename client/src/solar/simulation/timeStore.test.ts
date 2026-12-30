@@ -4,6 +4,7 @@ import { useTimeStore } from './timeStore.ts';
 describe('timeStore', () => {
   beforeEach(() => {
     useTimeStore.getState().reset();
+    useTimeStore.setState({ speed: 1, mode: 'simulated' });
   });
 
   it('starts at epoch, playing at 1 day/second', () => {
@@ -58,10 +59,24 @@ describe('timeStore', () => {
     expect(useTimeStore.getState().mode).toBe('simulated');
   });
 
+  it('holds the moons to a calm pace while the date runs fast', () => {
+    useTimeStore.getState().setSpeed(365);
+    useTimeStore.getState().tick(1);
+    expect(useTimeStore.getState().days).toBeCloseTo(365, 9);
+    expect(useTimeStore.getState().moonDays).toBeCloseTo(0.15, 9);
+  });
+
+  it('keeps the moons exactly on the date at slow speeds', () => {
+    useTimeStore.setState({ days: 11, moonDays: 11, speed: 0.05, mode: 'simulated' });
+    useTimeStore.getState().tick(10);
+    expect(useTimeStore.getState().moonDays).toBe(useTimeStore.getState().days);
+  });
+
   it('resets days to zero', () => {
     useTimeStore.getState().tick(30);
     expect(useTimeStore.getState().days).toBeGreaterThan(0);
     useTimeStore.getState().reset();
     expect(useTimeStore.getState().days).toBe(0);
+    expect(useTimeStore.getState().moonDays).toBe(0);
   });
 });

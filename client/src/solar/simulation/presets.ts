@@ -52,7 +52,7 @@ export const MOMENTS: Moment[] = [
   {
     id: 'lunar-eclipse',
     label: 'Lunar eclipse',
-    // Paused at deepest shadow: the Moon is dimmed for ~0.2 sim-days, ~4s at 0.05d/s.
+    // Paused at deepest shadow: the Moon stays copper for about a day, ~20s at 0.05d/s.
     days: findAlignmentDay('earth', 'Moon', -365, 365, 0.25, 'eclipse') ?? 0,
     speed: 0.05,
     paused: true,
